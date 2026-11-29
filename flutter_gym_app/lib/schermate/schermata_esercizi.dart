@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
 import '../stati/allenamento_provider.dart';
+import '../tema/tema_app.dart';
 
 class SchermataEsercizi extends StatefulWidget {
   const SchermataEsercizi({super.key});
@@ -134,6 +135,7 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
                     itemCount: eserciziFiltrati.length,
                     itemBuilder: (context, index) {
                       final esercizio = eserciziFiltrati[index];
+                      final coloreCat = TemaApp.coloreCategoria(esercizio.categoria);
                       final isPersonalizzato =
                           !esercizio.id.startsWith('def_');
 
@@ -143,8 +145,16 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
                             horizontal: 16,
                             vertical: 4,
                           ),
-                          leading: const CircleAvatar(
-                            child: Icon(Icons.fitness_center),
+                          leading: CircleAvatar(
+                            backgroundColor: coloreCat.withValues(alpha: 0.15),
+                            child: Text(
+                              TemaApp.siglaCategoria(esercizio.categoria),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                                color: coloreCat,
+                              ),
+                            ),
                           ),
                           title: Text(
                             esercizio.nome,

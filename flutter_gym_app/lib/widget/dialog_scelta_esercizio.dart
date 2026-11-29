@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../modelli/esercizio.dart';
+import '../tema/tema_app.dart';
 
 class DialogSceltaEsercizio extends StatefulWidget {
   final List<Esercizio> esercizi;
@@ -57,10 +58,20 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
           padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
           child: Row(
             children: [
-              Icon(
-                Icons.label_important_outline,
-                size: 16,
-                color: colorScheme.primary,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: TemaApp.coloreCategoria(categoria).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  TemaApp.siglaCategoria(categoria),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: TemaApp.coloreCategoria(categoria),
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
               Text(

@@ -3,7 +3,45 @@ import 'package:google_fonts/google_fonts.dart';
 
 class TemaApp {
   // Colore principale dell'app (verde petrolio sportivo)
-  static const Color _coloreSeme = Color.fromARGB(255, 50, 37, 192);
+  static const Color _coloreSeme = Color.fromARGB(255, 23, 196, 179);
+
+static String siglaCategoria(String categoria) {
+  switch (categoria) {
+    case 'Petto':
+      return 'PT';
+    case 'Schiena':
+      return 'SC';
+    case 'Gambe':
+      return 'GM';
+    case 'Spalle':
+      return 'SP';
+    case 'Braccia':
+      return 'BR';
+    case 'Addome':
+      return 'AD';
+    default:
+      return 'ES';
+  }
+}
+
+  static Color coloreCategoria(String categoria) {
+    switch (categoria) {
+      case 'Petto':
+        return Colors.blue;
+      case 'Schiena':
+        return Colors.teal;
+      case 'Gambe':
+        return Colors.orange;
+      case 'Spalle':
+        return Colors.purple;
+      case 'Braccia':
+        return Colors.redAccent;
+      case 'Addome':
+        return Colors.green;
+      default:
+        return _coloreSeme;
+    }
+  }
 
   static ThemeData get temaChiaro {
     final colorScheme = ColorScheme.fromSeed(
