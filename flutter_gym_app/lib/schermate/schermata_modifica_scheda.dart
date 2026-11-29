@@ -114,7 +114,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                             controller: repCtrl,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                              labelText: 'Ripetizioni',
+                              labelText: 'Rep/Sec',
                             ),
                           ),
                         ),
