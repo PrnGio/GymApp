@@ -451,108 +451,32 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: TextField(
-                                                controller: repCtrl,
-                                                keyboardType:
-                                                    TextInputType.number,
-                                                decoration: InputDecoration(
-                                                  isDense: true,
-                                                  hintText: repSuggerite != null
-                                                      ? repSuggerite.toString()
-                                                      : (isATempo
-                                                          ? '45'
-                                                          : '10'),
-                                                  hintStyle: TextStyle(
-                                                    color: colorScheme.onSurface
-                                                        .withValues(
-                                                            alpha: 0.38),
-                                                  ),
-                                                ),
-                                                onChanged: (val) {
-                                                  final repInserite =
-                                                      int.tryParse(
-                                                              val.trim()) ??
-                                                          0;
-                                                  _aggiornaSerie(
-                                                    provider: provider,
-                                                    registro: registro,
-                                                    indiceEsercizio: idxEs,
-                                                    indiceSerie: idxSerie,
-                                                    nuovaSerie: serie.copyWith(
-                                                      ripetizioni: repInserite,
-                                                    ),
-                                                  );
-                                                },
-                                              ),
+                                        child: TextField(
+                                          controller: repCtrl,
+                                          keyboardType: TextInputType.number,
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            hintText: repSuggerite != null
+                                                ? repSuggerite.toString()
+                                                : (isATempo ? '45' : '10'),
+                                            hintStyle: TextStyle(
+                                              color: colorScheme.onSurface
+                                                  .withValues(alpha: 0.38),
                                             ),
-                                            if (isATempo)
-                                              ListenableBuilder(
-                                                listenable: _timerController,
-                                                builder: (context, _) {
-                                                  final attivaQui =
-                                                      _timerController
-                                                              .inEsecuzione &&
-                                                          _timerController
-                                                                  .chiaveSerieAttiva ==
-                                                              chiaveRiga;
-                                                  return IconButton(
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    tooltip: attivaQui
-                                                        ? lingua.t(
-                                                            'ferma_salva_secondi',
-                                                          )
-                                                        : lingua.t(
-                                                            'cronometra_serie',
-                                                          ),
-                                                    icon: Icon(
-                                                      attivaQui
-                                                          ? Icons.stop_circle
-                                                          : Icons
-                                                              .timer_outlined,
-                                                      color: attivaQui
-                                                          ? colorScheme.error
-                                                          : colorScheme.primary,
-                                                    ),
-                                                    onPressed: () {
-                                                      if (!attivaQui) {
-                                                        _timerController
-                                                            .avviaCronometro(
-                                                          chiaveSerie:
-                                                              chiaveRiga,
-                                                        );
-                                                      } else {
-                                                        final sec =
-                                                            _timerController
-                                                                .fermaEPrendiSecondi();
-                                                        final secondiFinali =
-                                                            sec > 0 ? sec : 1;
-                                                        repCtrl.text =
-                                                            secondiFinali
-                                                                .toString();
-                                                        _aggiornaSerie(
-                                                          provider: provider,
-                                                          registro: registro,
-                                                          indiceEsercizio:
-                                                              idxEs,
-                                                          indiceSerie:
-                                                              idxSerie,
-                                                          nuovaSerie:
-                                                              serie.copyWith(
-                                                            ripetizioni:
-                                                                secondiFinali,
-                                                            completata: true,
-                                                          ),
-                                                        );
-                                                      }
-                                                    },
-                                                  );
-                                                },
+                                          ),
+                                          onChanged: (val) {
+                                            final repInserite =
+                                                int.tryParse(val.trim()) ?? 0;
+                                            _aggiornaSerie(
+                                              provider: provider,
+                                              registro: registro,
+                                              indiceEsercizio: idxEs,
+                                              indiceSerie: idxSerie,
+                                              nuovaSerie: serie.copyWith(
+                                                ripetizioni: repInserite,
                                               ),
-                                          ],
+                                            );
+                                          },
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -586,7 +510,6 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                                 repCtrl.text =
                                                     repFinali.toString();
                                               }
-                                              _timerController.avviaRecupero();
                                             }
 
                                             _aggiornaSerie(

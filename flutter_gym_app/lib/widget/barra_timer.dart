@@ -4,90 +4,31 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../stati/lingua_provider.dart';
 
-enum ModalitaTimer { recupero, cronometro }
-
 class ControllerTimer extends ChangeNotifier {
-  ModalitaTimer _modalita = ModalitaTimer.recupero;
-  int _durataRecuperoDefault = 90;
-  int _secondiRimanenti = 90;
-  int _secondiTrascorsi = 0;
+  int _durataImpostata = 60;
+  int _secondiRimanenti = 60;
   bool _inEsecuzione = false;
   bool _scaduto = false;
-  String? _chiaveSerieAttiva;
   Timer? _timer;
 
-  ModalitaTimer get modalita => _modalita;
-  int get durataRecuperoDefault => _durataRecuperoDefault;
   int get secondiRimanenti => _secondiRimanenti;
-  int get secondiTrascorsi => _secondiTrascorsi;
   bool get inEsecuzione => _inEsecuzione;
   bool get scaduto => _scaduto;
-  String? get chiaveSerieAttiva => _chiaveSerieAttiva;
 
   void _fermaTimerInterno() {
     _timer?.cancel();
     _timer = null;
   }
 
-  void cambiaModalita(ModalitaTimer nuovaModalita) {
-    if (_modalita == nuovaModalita) return;
-    _fermaTimerInterno();
-    _modalita = nuovaModalita;
-    _inEsecuzione = false;
-    _scaduto = false;
-    _chiaveSerieAttiva = null;
-    _secondiRimanenti = _durataRecuperoDefault;
-    _secondiTrascorsi = 0;
-    notifyListeners();
-  }
-
-  /// Avvia il conto alla rovescia per il recupero tra le serie
-  void avviaRecupero([int? secondi]) {
-    _fermaTimerInterno();
-    _modalita = ModalitaTimer.recupero;
-    if (secondi != null) {
-      _durataRecuperoDefault = secondi;
+  /// Modifica il tempo di +/- 10 secondi senza avviare il timer
+  void modificaSecondi(int delta) {
+    final nuovoValore = (_secondiRimanenti + delta).clamp(10, 3600);
+    _secondiRimanenti = nuovoValore;
+    if (!_inEsecuzione) {
+      _durataImpostata = nuovoValore;
     }
-    _secondiRimanenti = _durataRecuperoDefault;
-    _scaduto = false;
-    _chiaveSerieAttiva = null;
-    _inEsecuzione = true;
-
-    _avviaTick();
-    notifyListeners();
-  }
-
-  void aggiungiSecondi(int delta) {
-    if (_modalita != ModalitaTimer.recupero) {
-      _modalita = ModalitaTimer.recupero;
-      _secondiRimanenti = _durataRecuperoDefault;
-    }
-    _secondiRimanenti = (_secondiRimanenti + delta).clamp(5, 3600);
     _scaduto = false;
     notifyListeners();
-  }
-
-  /// Avvia il cronometro crescente (libero o collegato a una serie di Plank/isometria)
-  void avviaCronometro({String? chiaveSerie}) {
-    _fermaTimerInterno();
-    _modalita = ModalitaTimer.cronometro;
-    _secondiTrascorsi = 0;
-    _scaduto = false;
-    _chiaveSerieAttiva = chiaveSerie;
-    _inEsecuzione = true;
-
-    _avviaTick();
-    notifyListeners();
-  }
-
-  /// Ferma il cronometro e restituisce i secondi misurati
-  int fermaEPrendiSecondi() {
-    _fermaTimerInterno();
-    final risultato = _secondiTrascorsi;
-    _inEsecuzione = false;
-    _chiaveSerieAttiva = null;
-    notifyListeners();
-    return risultato;
   }
 
   void togglePlayPausa() {
@@ -98,8 +39,8 @@ class ControllerTimer extends ChangeNotifier {
       return;
     }
 
-    if (_modalita == ModalitaTimer.recupero && _secondiRimanenti <= 0) {
-      _secondiRimanenti = _durataRecuperoDefault;
+    if (_secondiRimanenti <= 0) {
+      _secondiRimanenti = _durataImpostata;
     }
     _scaduto = false;
     _inEsecuzione = true;
@@ -111,28 +52,21 @@ class ControllerTimer extends ChangeNotifier {
     _fermaTimerInterno();
     _inEsecuzione = false;
     _scaduto = false;
-    _chiaveSerieAttiva = null;
-    _secondiRimanenti = _durataRecuperoDefault;
-    _secondiTrascorsi = 0;
+    _secondiRimanenti = _durataImpostata;
     notifyListeners();
   }
 
   void _avviaTick() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_modalita == ModalitaTimer.recupero) {
-        if (_secondiRimanenti > 1) {
-          _secondiRimanenti--;
-          notifyListeners();
-        } else {
-          _secondiRimanenti = 0;
-          _inEsecuzione = false;
-          _scaduto = true;
-          _fermaTimerInterno();
-          HapticFeedback.heavyImpact();
-          notifyListeners();
-        }
+      if (_secondiRimanenti > 1) {
+        _secondiRimanenti--;
+        notifyListeners();
       } else {
-        _secondiTrascorsi++;
+        _secondiRimanenti = 0;
+        _inEsecuzione = false;
+        _scaduto = true;
+        _fermaTimerInterno();
+        HapticFeedback.heavyImpact();
         notifyListeners();
       }
     });
@@ -164,15 +98,9 @@ class BarraTimer extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final colorScheme = Theme.of(context).colorScheme;
-        final isRecupero = controller.modalita == ModalitaTimer.recupero;
-        final secondiMostrati = isRecupero
-            ? controller.secondiRimanenti
-            : controller.secondiTrascorsi;
-
         final coloreSfondo = controller.scaduto
             ? colorScheme.tertiaryContainer
             : colorScheme.surfaceContainerHigh;
-
         final coloreTesto = controller.scaduto
             ? colorScheme.onTertiaryContainer
             : colorScheme.onSurface;
@@ -180,7 +108,7 @@ class BarraTimer extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: coloreSfondo,
             border: Border(
@@ -189,107 +117,81 @@ class BarraTimer extends StatelessWidget {
               ),
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  SegmentedButton<ModalitaTimer>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    segments: [
-                      ButtonSegment(
-                        value: ModalitaTimer.recupero,
-                        label: Text(lingua.t('pausa')),
-                        icon: const Icon(Icons.hourglass_bottom, size: 16),
-                      ),
-                      ButtonSegment(
-                        value: ModalitaTimer.cronometro,
-                        label: Text(lingua.t('crono')),
-                        icon: const Icon(Icons.timer_outlined, size: 16),
-                      ),
-                    ],
-                    selected: {controller.modalita},
-                    onSelectionChanged: (scelta) {
-                      controller.cambiaModalita(scelta.first);
-                    },
-                  ),
-                  const Spacer(),
-                  Text(
-                    _formattaTempo(secondiMostrati),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: coloreTesto,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  IconButton.filled(
-                    tooltip: controller.inEsecuzione
-                        ? lingua.t('pausa')
-                        : lingua.t('avvia'),
-                    onPressed: controller.togglePlayPausa,
-                    icon: Icon(
-                      controller.inEsecuzione
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton.outlined(
-                    tooltip: lingua.t('azzera'),
-                    onPressed: controller.reset,
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
-                  ),
-                ],
+              // Tasto -10s
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(48, 38),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => controller.modificaSecondi(-10),
+                child: const Text(
+                  '-10',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
-              const SizedBox(height: 8),
-              if (isRecupero)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final preset in [60, 90, 120, 180])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text('${preset}s'),
-                            visualDensity: VisualDensity.compact,
-                            selected:
-                                controller.durataRecuperoDefault == preset &&
-                                    !controller.scaduto,
-                            onSelected: (_) => controller.avviaRecupero(preset),
-                          ),
-                        ),
-                      ActionChip(
-                        label: const Text('-15s'),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => controller.aggiungiSecondi(-15),
-                      ),
-                      const SizedBox(width: 6),
-                      ActionChip(
-                        label: const Text('+15s'),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => controller.aggiungiSecondi(15),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    controller.chiaveSerieAttiva != null
-                        ? lingua.t('crono_serie_attivo')
-                        : lingua.t('crono_suggerimento'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+              const SizedBox(width: 8),
+
+              // Campo tempo centrale
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Text(
+                  _formattaTempo(controller.secondiRimanenti),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: coloreTesto,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
+              ),
+              const SizedBox(width: 8),
+
+              // Tasto +10s
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(48, 38),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => controller.modificaSecondi(10),
+                child: const Text(
+                  '+10',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+
+              const Spacer(),
+
+              // Tasto Play / Pausa
+              IconButton.filled(
+                tooltip: controller.inEsecuzione
+                    ? lingua.t('pausa')
+                    : lingua.t('avvia'),
+                onPressed: controller.togglePlayPausa,
+                icon: Icon(
+                  controller.inEsecuzione
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+              ),
+              const SizedBox(width: 4),
+
+              // Tasto Reset
+              IconButton.outlined(
+                tooltip: lingua.t('azzera'),
+                onPressed: controller.reset,
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+              ),
             ],
           ),
         );
