@@ -48,11 +48,22 @@ class AllenamentoProvider extends ChangeNotifier {
     if (_esercizi.isEmpty) {
       _esercizi = List<Esercizio>.from(Esercizio.eserciziPredefiniti);
       await _memoria.salvaEsercizi(_esercizi);
-    } else if (_esercizi.any((e) => e.categoria == 'Busto')) {
-      _esercizi = _esercizi
-          .map((e) => e.categoria == 'Busto' ? e.copyWith(categoria: 'Petto') : e)
-          .toList();
-      await _memoria.salvaEsercizi(_esercizi);
+    } else {
+      bool modificato = false;
+      _esercizi = _esercizi.map((e) {
+        if (e.categoria == 'Busto') {
+          modificato = true;
+          return e.copyWith(categoria: 'Petto');
+        }
+        if (e.id == 'def_plank' && !e.aTempo) {
+          modificato = true;
+          return e.copyWith(aTempo: true);
+        }
+        return e;
+      }).toList();
+      if (modificato) {
+        await _memoria.salvaEsercizi(_esercizi);
+      }
     }
 
     _schede = await _memoria.caricaSchede();
@@ -69,6 +80,7 @@ class AllenamentoProvider extends ChangeNotifier {
   Future<void> aggiungiEsercizio({
     required String nome,
     required String categoria,
+    bool aTempo = false,
   }) async {
     final adesso = DateTime.now().millisecondsSinceEpoch;
     final nuovo = Esercizio(
@@ -77,6 +89,7 @@ class AllenamentoProvider extends ChangeNotifier {
       sincronizzato: false,
       nome: nome.trim(),
       categoria: categoria,
+      aTempo: aTempo,
     );
 
     _esercizi.add(nuovo);
@@ -95,6 +108,12 @@ class AllenamentoProvider extends ChangeNotifier {
     );
     await _memoria.salvaEsercizi(_esercizi);
     notifyListeners();
+  }
+
+  bool isEsercizioATempo(String esercizioId) {
+    final indice = _esercizi.indexWhere((e) => e.id == esercizioId);
+    if (indice == -1) return false;
+    return _esercizi[indice].aTempo;
   }
 
   // ===========================================================================

@@ -17,6 +17,7 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
   void _mostraDialogNuovoEsercizio(BuildContext context) {
     final controllerNome = TextEditingController();
     String categoriaScelta = Esercizio.categorieDisponibili.first;
+    bool aTempo = false;
 
     showDialog(
       context: context,
@@ -57,6 +58,16 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
                       }
                     },
                   ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Esercizio a tempo'),
+                    subtitle: const Text('Misura i secondi invece delle ripetizioni'),
+                    value: aTempo,
+                    onChanged: (val) {
+                      setStateDialog(() => aTempo = val);
+                    },
+                  ),
                 ],
               ),
               actions: [
@@ -72,6 +83,7 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
                     context.read<AllenamentoProvider>().aggiungiEsercizio(
                           nome: nome,
                           categoria: categoriaScelta,
+                          aTempo: aTempo
                         );
                     Navigator.pop(dialogContext);
                   },
@@ -160,7 +172,11 @@ class _SchermataEserciziState extends State<SchermataEsercizi> {
                             esercizio.nome,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: Text(esercizio.categoria),
+                          subtitle: Text(
+                            esercizio.aTempo
+                                ? '${esercizio.categoria} • A tempo'  
+                                : esercizio.categoria,
+                          ),
                           trailing: isPersonalizzato
                               ? IconButton(
                                   tooltip: 'Elimina esercizio',
