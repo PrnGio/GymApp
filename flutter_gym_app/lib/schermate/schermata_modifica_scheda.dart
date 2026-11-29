@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
 import '../modelli/scheda_allenamento.dart';
 import '../stati/allenamento_provider.dart';
+import '../stati/lingua_provider.dart';
 import '../widget/dialog_scelta_esercizio.dart';
 
 class SchermataModificaScheda extends StatefulWidget {
@@ -38,6 +39,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
 
   void _mostraDialogVoce({VoceScheda? voceEsistente, int? indiceModifica}) {
     final eserciziDisponibili = context.read<AllenamentoProvider>().esercizi;
+    final lingua = context.read<LinguaProvider>();
     if (eserciziDisponibili.isEmpty) return;
 
     Esercizio esercizioScelto = eserciziDisponibili.firstWhere(
@@ -66,36 +68,36 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
             return AlertDialog(
               title: Text(
                 voceEsistente == null
-                    ? 'Aggiungi Esercizio'
-                    : 'Modifica Esercizio',
+                    ? lingua.t('aggiungi_esercizio')
+                    : lingua.t('modifica_esercizio'),
               ),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () async {
-                          final scelto = await DialogSceltaEsercizio.mostra(
-                            context,
-                            esercizi: eserciziDisponibili,
-                            esercizioSelezionatoId: esercizioScelto.id,
-                          );
-                          if (scelto != null) {
-                            setStateDialog(() => esercizioScelto = scelto);
-                          }
-                        },
-                        child: InputDecorator(
-                          decoration: const InputDecoration(
-                            labelText: 'Esercizio',
-                            suffixIcon: Icon(Icons.arrow_drop_down),
-                          ),
-                          child: Text(
-                            '${esercizioScelto.nome} (${esercizioScelto.categoria})',
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () async {
+                        final scelto = await DialogSceltaEsercizio.mostra(
+                          context,
+                          esercizi: eserciziDisponibili,
+                          esercizioSelezionatoId: esercizioScelto.id,
+                        );
+                        if (scelto != null) {
+                          setStateDialog(() => esercizioScelto = scelto);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: lingua.t('esercizio'),
+                          suffixIcon: const Icon(Icons.arrow_drop_down),
+                        ),
+                        child: Text(
+                          '${lingua.nomeEsercizio(esercizioScelto)} (${lingua.traduciCategoria(esercizioScelto.categoria)})',
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -103,8 +105,8 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                           child: TextField(
                             controller: serieCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Serie',
+                            decoration: InputDecoration(
+                              labelText: lingua.t('serie'),
                             ),
                           ),
                         ),
@@ -113,8 +115,10 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                           child: TextField(
                             controller: repCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Rep/Sec',
+                            decoration: InputDecoration(
+                              labelText: esercizioScelto.aTempo
+                                  ? lingua.t('secondi')
+                                  : lingua.t('ripetizioni'),
                             ),
                           ),
                         ),
@@ -126,18 +130,18 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Peso target (kg) — opzionale',
-                        hintText: 'Es. 60 o 12.5',
+                      decoration: InputDecoration(
+                        labelText: lingua.t('peso_target_opz'),
+                        hintText: lingua.t('hint_peso'),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: noteCtrl,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Note — opzionali',
-                        hintText: 'Es. Recupero 90s, fermo al petto',
+                      decoration: InputDecoration(
+                        labelText: lingua.t('note_opz'),
+                        hintText: lingua.t('hint_note'),
                       ),
                     ),
                   ],
@@ -146,7 +150,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Annulla'),
+                  child: Text(lingua.t('annulla')),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -176,7 +180,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
 
                     Navigator.pop(dialogContext);
                   },
-                  child: const Text('Conferma'),
+                  child: Text(lingua.t('conferma')),
                 ),
               ],
             );
@@ -187,19 +191,18 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
   }
 
   Future<void> _salvaScheda() async {
+    final lingua = context.read<LinguaProvider>();
     final nome = _nomeSchedaController.text.trim();
     if (nome.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Inserisci un nome per la scheda.')),
+        SnackBar(content: Text(lingua.t('err_nome_scheda'))),
       );
       return;
     }
 
     if (_voci.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Aggiungi almeno un esercizio alla scheda.'),
-        ),
+        SnackBar(content: Text(lingua.t('err_almeno_un_esercizio'))),
       );
       return;
     }
@@ -221,18 +224,24 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
 
   @override
   Widget build(BuildContext context) {
+    final lingua = context.watch<LinguaProvider>();
+    final provider = context.watch<AllenamentoProvider>();
     final isModifica = widget.schedaEsistente != null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isModifica ? 'Modifica Scheda' : 'Nuova Scheda'),
+        title: Text(
+          isModifica
+              ? lingua.t('modifica_scheda')
+              : lingua.t('nuova_scheda_titolo'),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
               onPressed: _salvaScheda,
               icon: const Icon(Icons.check),
-              label: const Text('Salva'),
+              label: Text(lingua.t('salva')),
             ),
           ),
         ],
@@ -243,9 +252,9 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
           TextField(
             controller: _nomeSchedaController,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Nome scheda',
-              hintText: 'Es. Scheda A — Spinta',
+            decoration: InputDecoration(
+              labelText: lingua.t('nome_scheda'),
+              hintText: lingua.t('hint_nome_scheda'),
             ),
           ),
           const SizedBox(height: 20),
@@ -253,7 +262,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Esercizi (${_voci.length})',
+                '${lingua.t('tab_esercizi')} (${_voci.length})',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -261,7 +270,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
               OutlinedButton.icon(
                 onPressed: () => _mostraDialogVoce(),
                 icon: const Icon(Icons.add),
-                label: const Text('Aggiungi esercizio'),
+                label: Text(lingua.t('aggiungi_esercizio')),
               ),
             ],
           ),
@@ -278,8 +287,8 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                       color: Theme.of(context).colorScheme.outline,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Nessun esercizio inserito.\nPremi "Aggiungi esercizio" per comporre la scheda.',
+                    Text(
+                      lingua.t('nessun_esercizio_scheda'),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -289,6 +298,10 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
           else
             ...List.generate(_voci.length, (index) {
               final voce = _voci[index];
+              final isATempo = provider.isEsercizioATempo(voce.esercizioId);
+              final unita = isATempo
+                  ? 's'
+                  : ' ${lingua.t('ripetizioni').toLowerCase()}';
               final dettaglioPeso = voce.pesoTarget > 0
                   ? ' • ${_formattaPeso(voce.pesoTarget)} kg'
                   : '';
@@ -303,18 +316,23 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                     child: Text('${index + 1}'),
                   ),
                   title: Text(
-                    voce.nomeEsercizio,
+                    lingua.nomeEsercizioDaId(
+                      voce.esercizioId,
+                      voce.nomeEsercizio,
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${voce.serie} serie x ${voce.ripetizioni} rep$dettaglioPeso'),
+                      Text(
+                        '${voce.serie} ${lingua.t('serie').toLowerCase()} x ${voce.ripetizioni}$unita$dettaglioPeso',
+                      ),
                       if (voce.note.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            'Note: ${voce.note}',
+                            '${lingua.t('note_prefisso')}: ${voce.note}',
                             style: TextStyle(
                               fontStyle: FontStyle.italic,
                               color: Theme.of(context).colorScheme.primary,
@@ -328,7 +346,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                     indiceModifica: index,
                   ),
                   trailing: IconButton(
-                    tooltip: 'Rimuovi dalla scheda',
+                    tooltip: lingua.t('rimuovi_dalla_scheda'),
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () {
                       setState(() => _voci.removeAt(index));

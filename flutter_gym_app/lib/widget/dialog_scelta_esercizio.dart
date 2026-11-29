@@ -1,7 +1,9 @@
 // mostra i chip filtro in alto e gli esercizi divisi sotto l'intestazione della propria categoria
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
+import '../stati/lingua_provider.dart';
 import '../tema/tema_app.dart';
 
 class DialogSceltaEsercizio extends StatefulWidget {
@@ -38,13 +40,13 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final lingua = context.watch<LinguaProvider>();
     final categorieFiltro = ['Tutte', ...Esercizio.categorieDisponibili];
 
     final categorieDaMostrare = _categoriaFiltro == 'Tutte'
         ? Esercizio.categorieDisponibili
         : [_categoriaFiltro];
 
-    // Costruisce la lista raggruppata per categoria
     final List<Widget> elementiRaggruppati = [];
     for (final categoria in categorieDaMostrare) {
       final eserciziCategoria = widget.esercizi
@@ -61,11 +63,15 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: TemaApp.coloreCategoria(categoria).withValues(alpha: 0.15),
+                  color: TemaApp.coloreCategoria(categoria)
+                      .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  TemaApp.siglaCategoria(categoria),
+                  TemaApp.siglaCategoria(
+                    categoria,
+                    inglese: lingua.isInglese,
+                  ),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
@@ -73,9 +79,9 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
-                categoria.toUpperCase(),
+                lingua.traduciCategoria(categoria).toUpperCase(),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -97,7 +103,7 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
             child: ListTile(
               dense: true,
               title: Text(
-                esercizio.nome,
+                lingua.nomeEsercizio(esercizio),
                 style: TextStyle(
                   fontWeight:
                       isSelezionato ? FontWeight.bold : FontWeight.w500,
@@ -117,7 +123,7 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
     }
 
     return AlertDialog(
-      title: const Text('Scegli esercizio'),
+      title: Text(lingua.t('scegli_esercizio')),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420, maxHeight: 460),
         child: SizedBox(
@@ -130,7 +136,7 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
                 runSpacing: 6,
                 children: categorieFiltro.map((cat) {
                   return ChoiceChip(
-                    label: Text(cat),
+                    label: Text(lingua.traduciCategoria(cat)),
                     selected: _categoriaFiltro == cat,
                     visualDensity: VisualDensity.compact,
                     onSelected: (_) {
@@ -142,8 +148,8 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
               const SizedBox(height: 10),
               Expanded(
                 child: elementiRaggruppati.isEmpty
-                    ? const Center(
-                        child: Text('Nessun esercizio in questa categoria.'),
+                    ? Center(
+                        child: Text(lingua.t('nessun_esercizio_categoria')),
                       )
                     : ListView(children: elementiRaggruppati),
               ),
@@ -154,7 +160,7 @@ class _DialogSceltaEsercizioState extends State<DialogSceltaEsercizio> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Chiudi'),
+          child: Text(lingua.t('chiudi')),
         ),
       ],
     );

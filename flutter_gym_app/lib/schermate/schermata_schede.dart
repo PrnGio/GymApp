@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../modelli/scheda_allenamento.dart';
 import '../stati/allenamento_provider.dart';
+import '../stati/lingua_provider.dart';
 import 'schermata_modifica_scheda.dart';
 import 'schermata_sessione_attiva.dart';
 
@@ -21,22 +22,25 @@ class SchermataSchede extends StatelessWidget {
     BuildContext context,
     SchedaAllenamento scheda,
   ) {
+    final lingua = context.read<LinguaProvider>();
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Elimina scheda'),
-        content: Text('Vuoi eliminare "${scheda.nome}"?'),
+        title: Text(lingua.t('elimina_scheda_titolo')),
+        content: Text(
+          '${lingua.t('elimina_scheda_domanda')} ("${scheda.nome}")',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annulla'),
+            child: Text(lingua.t('annulla')),
           ),
           FilledButton(
             onPressed: () {
               context.read<AllenamentoProvider>().eliminaScheda(scheda.id);
               Navigator.pop(dialogContext);
             },
-            child: const Text('Elimina'),
+            child: Text(lingua.t('elimina')),
           ),
         ],
       ),
@@ -46,6 +50,7 @@ class SchermataSchede extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AllenamentoProvider>();
+    final lingua = context.watch<LinguaProvider>();
 
     if (provider.inCaricamento) {
       return const Center(child: CircularProgressIndicator());
@@ -68,14 +73,14 @@ class SchermataSchede extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Nessuna scheda salvata',
+                      lingua.t('nessuna_scheda'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Crea la tua prima scheda di allenamento con serie, ripetizioni, peso e note.',
+                    Text(
+                      lingua.t('nessuna_scheda_sub'),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -89,7 +94,12 @@ class SchermataSchede extends StatelessWidget {
                 final scheda = schede[index];
                 final anteprimaEsercizi = scheda.voci
                     .take(3)
-                    .map((v) => v.nomeEsercizio)
+                    .map(
+                      (v) => lingua.nomeEsercizioDaId(
+                        v.esercizioId,
+                        v.nomeEsercizio,
+                      ),
+                    )
                     .join(', ');
 
                 return Card(
@@ -117,7 +127,7 @@ class SchermataSchede extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${scheda.voci.length} esercizi${anteprimaEsercizi.isNotEmpty ? ' • $anteprimaEsercizi' : ''}',
+                                      '${scheda.voci.length} ${lingua.t('tab_esercizi').toLowerCase()}${anteprimaEsercizi.isNotEmpty ? ' • $anteprimaEsercizi' : ''}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: Theme.of(context)
@@ -134,12 +144,12 @@ class SchermataSchede extends StatelessWidget {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Modifica scheda',
+                              tooltip: lingua.t('modifica'),
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: () => _apriEditor(context, scheda),
                             ),
                             IconButton(
-                              tooltip: 'Elimina scheda',
+                              tooltip: lingua.t('elimina'),
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () =>
                                   _confermaEliminazione(context, scheda),
@@ -165,7 +175,7 @@ class SchermataSchede extends StatelessWidget {
                               }
                             },
                             icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Avvia allenamento'),
+                            label: Text(lingua.t('avvia_allenamento')),
                           ),
                         ),
                       ],
@@ -177,7 +187,7 @@ class SchermataSchede extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _apriEditor(context),
         icon: const Icon(Icons.add),
-        label: const Text('Nuova scheda'),
+        label: Text(lingua.t('nuova_scheda')),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../modelli/registro_allenamento.dart';
 import '../stati/allenamento_provider.dart';
+import '../stati/lingua_provider.dart';
 import 'schermata_sessione_attiva.dart';
 
 class SchermataRegistro extends StatelessWidget {
@@ -18,14 +19,13 @@ class SchermataRegistro extends StatelessWidget {
 
   void _mostraSceltaScheda(BuildContext context) {
     final provider = context.read<AllenamentoProvider>();
+    final lingua = context.read<LinguaProvider>();
     final schede = provider.schede;
 
     if (schede.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Non hai ancora schede salvate. Creane una nel tab Schede oppure avvia una sessione libera!',
-          ),
+        SnackBar(
+          content: Text(lingua.t('nessuna_scheda_snackbar')),
         ),
       );
       return;
@@ -50,7 +50,9 @@ class SchermataRegistro extends StatelessWidget {
                   scheda.nome,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: Text('${scheda.voci.length} esercizi'),
+                subtitle: Text(
+                  '${scheda.voci.length} ${lingua.t('tab_esercizi').toLowerCase()}',
+                ),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   final nuovoRegistro =
@@ -81,15 +83,18 @@ class SchermataRegistro extends StatelessWidget {
     BuildContext context,
     RegistroAllenamento registro,
   ) {
+    final lingua = context.read<LinguaProvider>();
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Elimina allenamento'),
-        content: Text('Vuoi eliminare "${registro.titolo}" dallo storico?'),
+        title: Text(lingua.t('elimina_allenamento_titolo')),
+        content: Text(
+          '${lingua.t('elimina_allenamento_domanda')} ("${registro.titolo}")',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annulla'),
+            child: Text(lingua.t('annulla')),
           ),
           FilledButton(
             onPressed: () {
@@ -98,7 +103,7 @@ class SchermataRegistro extends StatelessWidget {
                   .eliminaRegistro(registro.id);
               Navigator.pop(dialogContext);
             },
-            child: const Text('Elimina'),
+            child: Text(lingua.t('elimina')),
           ),
         ],
       ),
@@ -108,6 +113,7 @@ class SchermataRegistro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AllenamentoProvider>();
+    final lingua = context.watch<LinguaProvider>();
 
     if (provider.inCaricamento) {
       return const Center(child: CircularProgressIndicator());
@@ -119,7 +125,6 @@ class SchermataRegistro extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Riquadro avvio rapido
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -127,15 +132,13 @@ class SchermataRegistro extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Avvio rapido',
+                  lingua.t('avvio_rapido'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Scegli una scheda salvata oppure registra esercizi singoli al volo.',
-                ),
+                Text(lingua.t('avvio_rapido_sub')),
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 10,
@@ -144,7 +147,7 @@ class SchermataRegistro extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => _mostraSceltaScheda(context),
                       icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Avvia da scheda'),
+                      label: Text(lingua.t('avvia_da_scheda')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
@@ -155,7 +158,7 @@ class SchermataRegistro extends StatelessWidget {
                         }
                       },
                       icon: const Icon(Icons.bolt_rounded),
-                      label: const Text('Sessione libera'),
+                      label: Text(lingua.t('sessione_libera')),
                     ),
                   ],
                 ),
@@ -165,7 +168,7 @@ class SchermataRegistro extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Storico allenamenti (${registri.length})',
+          '${lingua.t('storico_allenamenti')} (${registri.length})',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -176,7 +179,7 @@ class SchermataRegistro extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'Nessun allenamento registrato.\nAvvia la tua prima sessione qui sopra!',
+                lingua.t('nessun_allenamento'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
@@ -186,7 +189,12 @@ class SchermataRegistro extends StatelessWidget {
           ...registri.map((registro) {
             final riepilogoEsercizi = registro.esercizi
                 .take(3)
-                .map((e) => e.nomeEsercizio)
+                .map(
+                  (e) => lingua.nomeEsercizioDaId(
+                    e.esercizioId,
+                    e.nomeEsercizio,
+                  ),
+                )
                 .join(', ');
 
             return Card(
@@ -227,7 +235,7 @@ class SchermataRegistro extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'In corso',
+                          lingua.t('in_corso'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -252,7 +260,7 @@ class SchermataRegistro extends StatelessWidget {
                 ),
                 onTap: () => _apriSessione(context, registro.id),
                 trailing: IconButton(
-                  tooltip: 'Elimina dallo storico',
+                  tooltip: lingua.t('elimina'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _confermaEliminazione(context, registro),
                 ),

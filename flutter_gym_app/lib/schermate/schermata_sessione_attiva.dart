@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
 import '../modelli/registro_allenamento.dart';
 import '../stati/allenamento_provider.dart';
+import '../stati/lingua_provider.dart';
 import '../widget/barra_timer.dart';
 import '../widget/dialog_scelta_esercizio.dart';
 
@@ -59,6 +60,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
     RegistroAllenamento registro,
   ) {
     final provider = context.read<AllenamentoProvider>();
+    final lingua = context.read<LinguaProvider>();
     final eserciziDisponibili = provider.esercizi;
     if (eserciziDisponibili.isEmpty) return;
 
@@ -71,7 +73,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
             return AlertDialog(
-              title: const Text('Aggiungi esercizio alla sessione'),
+              title: Text(lingua.t('aggiungi_esercizio_sessione')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -88,12 +90,12 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                       }
                     },
                     child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Esercizio',
-                        suffixIcon: Icon(Icons.arrow_drop_down),
+                      decoration: InputDecoration(
+                        labelText: lingua.t('esercizio'),
+                        suffixIcon: const Icon(Icons.arrow_drop_down),
                       ),
                       child: Text(
-                        '${esercizioScelto.nome} (${esercizioScelto.categoria})',
+                        '${lingua.nomeEsercizio(esercizioScelto)} (${lingua.traduciCategoria(esercizioScelto.categoria)})',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -102,8 +104,8 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                   TextField(
                     controller: serieCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Numero di serie',
+                    decoration: InputDecoration(
+                      labelText: lingua.t('numero_serie'),
                     ),
                   ),
                 ],
@@ -111,7 +113,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Annulla'),
+                  child: Text(lingua.t('annulla')),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -134,7 +136,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                     );
                     Navigator.pop(dialogContext);
                   },
-                  child: const Text('Aggiungi'),
+                  child: Text(lingua.t('aggiungi')),
                 ),
               ],
             );
@@ -168,14 +170,15 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AllenamentoProvider>();
+    final lingua = context.watch<LinguaProvider>();
     final indiceRegistro = provider.registri.indexWhere(
       (r) => r.id == widget.registroId,
     );
 
     if (indiceRegistro == -1) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Sessione')),
-        body: const Center(child: Text('Allenamento non trovato.')),
+        appBar: AppBar(title: Text(lingua.t('sessione'))),
+        body: Center(child: Text(lingua.t('allenamento_non_trovato'))),
       );
     }
 
@@ -195,25 +198,24 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                 );
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Allenamento salvato nello storico!'),
+                    SnackBar(
+                      content: Text(lingua.t('allenamento_salvato')),
                     ),
                   );
                   Navigator.pop(context);
                 }
               },
               icon: const Icon(Icons.flag_rounded),
-              label: Text(registro.completato ? 'Salva' : 'Termina'),
+              label: Text(
+                registro.completato ? lingua.t('salva') : lingua.t('termina'),
+              ),
             ),
           ),
         ],
       ),
       body: Column(
         children: [
-          // Barra Timer / Cronometro sempre visibile in alto
           BarraTimer(controller: _timerController),
-
-          // Contenuto esercizi scorrevole
           Expanded(
             child: registro.esercizi.isEmpty
                 ? Center(
@@ -228,8 +230,8 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                             color: colorScheme.outline,
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'Sessione libera vuota.\nPremi "+ Aggiungi esercizio" per iniziare a registrare.',
+                          Text(
+                            lingua.t('sessione_libera_vuota'),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -254,7 +256,10 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      esercizio.nomeEsercizio,
+                                      lingua.nomeEsercizioDaId(
+                                        esercizio.esercizioId,
+                                        esercizio.nomeEsercizio,
+                                      ),
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleMedium
@@ -264,8 +269,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip:
-                                        'Rimuovi esercizio dalla sessione',
+                                    tooltip: lingua.t('rimuovi_da_sessione'),
                                     icon: const Icon(Icons.close),
                                     onPressed: () {
                                       _svuotaControllers();
@@ -284,7 +288,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Text(
-                                    'Note: ${esercizio.note}',
+                                    '${lingua.t('note_prefisso')}: ${esercizio.note}',
                                     style: TextStyle(
                                       fontStyle: FontStyle.italic,
                                       color: colorScheme.primary,
@@ -292,26 +296,25 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                   ),
                                 ),
                               const Divider(),
-                              // Intestazione colonne
                               Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 4),
                                 child: Row(
                                   children: [
-                                    const SizedBox(
+                                    SizedBox(
                                       width: 42,
                                       child: Text(
-                                        'Serie',
-                                        style: TextStyle(
+                                        lingua.t('serie'),
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const Expanded(
+                                    Expanded(
                                       child: Text(
-                                        'Peso (kg)',
-                                        style: TextStyle(
+                                        lingua.t('peso_kg'),
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -320,20 +323,20 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                     Expanded(
                                       child: Text(
                                         isATempo
-                                            ? 'Secondi (s)'
-                                            : 'Ripetizioni',
+                                            ? lingua.t('secondi_unita')
+                                            : lingua.t('ripetizioni'),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const SizedBox(
+                                    SizedBox(
                                       width: 44,
                                       child: Center(
                                         child: Text(
-                                          'Fatto',
-                                          style: TextStyle(
+                                          lingua.t('fatto'),
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -343,7 +346,6 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              // Righe delle singole serie
                               ...List.generate(esercizio.serie.length,
                                   (idxSerie) {
                                 final serie = esercizio.serie[idxSerie];
@@ -500,8 +502,12 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                                     visualDensity:
                                                         VisualDensity.compact,
                                                     tooltip: attivaQui
-                                                        ? 'Ferma e salva secondi'
-                                                        : 'Cronometra serie',
+                                                        ? lingua.t(
+                                                            'ferma_salva_secondi',
+                                                          )
+                                                        : lingua.t(
+                                                            'cronometra_serie',
+                                                          ),
                                                     icon: Icon(
                                                       attivaQui
                                                           ? Icons.stop_circle
@@ -580,7 +586,6 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                                 repCtrl.text =
                                                     repFinali.toString();
                                               }
-                                              // Avvia in automatico il recupero tra le serie
                                               _timerController.avviaRecupero();
                                             }
 
@@ -629,7 +634,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                         );
                                       },
                                       icon: const Icon(Icons.remove, size: 18),
-                                      label: const Text('Togli serie'),
+                                      label: Text(lingua.t('togli_serie')),
                                     ),
                                   TextButton.icon(
                                     onPressed: () {
@@ -652,7 +657,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                                       );
                                     },
                                     icon: const Icon(Icons.add, size: 18),
-                                    label: const Text('Aggiungi serie'),
+                                    label: Text(lingua.t('aggiungi_serie')),
                                   ),
                                 ],
                               ),
@@ -668,7 +673,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _mostraDialogAggiungiEsercizio(context, registro),
         icon: const Icon(Icons.add),
-        label: const Text('Aggiungi esercizio'),
+        label: Text(lingua.t('aggiungi_esercizio')),
       ),
     );
   }

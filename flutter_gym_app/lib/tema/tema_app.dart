@@ -5,24 +5,42 @@ class TemaApp {
   // Colore principale dell'app (verde petrolio sportivo)
   static const Color _coloreSeme = Color.fromARGB(255, 23, 196, 179);
 
-static String siglaCategoria(String categoria) {
-  switch (categoria) {
-    case 'Petto':
-      return 'PT';
-    case 'Schiena':
-      return 'SC';
-    case 'Gambe':
-      return 'GM';
-    case 'Spalle':
-      return 'SP';
-    case 'Braccia':
-      return 'BR';
-    case 'Addome':
-      return 'AD';
-    default:
-      return 'ES';
+static String siglaCategoria(String categoria, {bool inglese = false}) {
+    if (inglese) {
+      switch (categoria) {
+        case 'Petto':
+          return 'CH';
+        case 'Schiena':
+          return 'BK';
+        case 'Gambe':
+          return 'LG';
+        case 'Spalle':
+          return 'SH';
+        case 'Braccia':
+          return 'AR';
+        case 'Addome':
+          return 'CR';
+        default:
+          return 'EX';
+      }
+    }
+    switch (categoria) {
+      case 'Petto':
+        return 'PT';
+      case 'Schiena':
+        return 'SC';
+      case 'Gambe':
+        return 'GM';
+      case 'Spalle':
+        return 'SP';
+      case 'Braccia':
+        return 'BR';
+      case 'Addome':
+        return 'AD';
+      default:
+        return 'ES';
+    }
   }
-}
 
   static Color coloreCategoria(String categoria) {
     switch (categoria) {

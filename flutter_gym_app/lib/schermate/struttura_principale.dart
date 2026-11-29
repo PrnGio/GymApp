@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../stati/lingua_provider.dart';
+import 'schermata_esercizi.dart';
+import 'schermata_impostazioni.dart';
 import 'schermata_registro.dart';
 import 'schermata_schede.dart';
-import 'schermata_esercizi.dart';
 
 class StrutturaPrincipale extends StatefulWidget {
   const StrutturaPrincipale({super.key});
@@ -11,102 +14,59 @@ class StrutturaPrincipale extends StatefulWidget {
 }
 
 class _StrutturaPrincipaleState extends State<StrutturaPrincipale> {
-  int _indiceSelezionato = 0;
-
-  static const List<String> _titoli = [
-    'Registro Allenamenti',
-    'Le mie Schede',
-    'Catalogo Esercizi',
-  ];
+  int _indiceCorrente = 0;
 
   static const List<Widget> _schermate = [
-    SchermataRegistro(),
-    SchermataSchede(),
     SchermataEsercizi(),
+    SchermataSchede(),
+    SchermataRegistro(),
+    SchermataImpostazioni(),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bool isSchermoGrande = constraints.maxWidth >= 600;
+    final lingua = context.watch<LinguaProvider>();
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(_titoli[_indiceSelezionato]),
-            actions: [
-              IconButton(
-                tooltip: 'Sincronizza con il cloud',
-                icon: const Icon(Icons.sync),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Sincronizzazione pronta nella Fase 3'),
-                    ),
-                  );
-                },
-              ),
-            ],
+    final titoli = [
+      lingua.t('tab_esercizi'),
+      lingua.t('tab_schede'),
+      lingua.t('tab_registro'),
+      lingua.t('tab_impostazioni'),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(titoli[_indiceCorrente]),
+      ),
+      body: _schermate[_indiceCorrente],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _indiceCorrente,
+        onDestinationSelected: (nuovoIndice) {
+          setState(() => _indiceCorrente = nuovoIndice);
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.fitness_center_outlined),
+            selectedIcon: const Icon(Icons.fitness_center),
+            label: lingua.t('tab_esercizi'),
           ),
-          body: isSchermoGrande
-              ? Row(
-                  children: [
-                    NavigationRail(
-                      selectedIndex: _indiceSelezionato,
-                      onDestinationSelected: (index) {
-                        setState(() => _indiceSelezionato = index);
-                      },
-                      labelType: NavigationRailLabelType.all,
-                      destinations: const [
-                        NavigationRailDestination(
-                          icon: Icon(Icons.calendar_today_outlined),
-                          selectedIcon: Icon(Icons.calendar_today),
-                          label: Text('Registro'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.list_alt_outlined),
-                          selectedIcon: Icon(Icons.list_alt),
-                          label: Text('Schede'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.fitness_center_outlined),
-                          selectedIcon: Icon(Icons.fitness_center),
-                          label: Text('Esercizi'),
-                        ),
-                      ],
-                    ),
-                    const VerticalDivider(thickness: 1, width: 1),
-                    Expanded(child: _schermate[_indiceSelezionato]),
-                  ],
-                )
-              : _schermate[_indiceSelezionato],
-          bottomNavigationBar: isSchermoGrande
-              ? null
-              : NavigationBar(
-                  selectedIndex: _indiceSelezionato,
-                  onDestinationSelected: (index) {
-                    setState(() => _indiceSelezionato = index);
-                  },
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.calendar_today_outlined),
-                      selectedIcon: Icon(Icons.calendar_today),
-                      label: 'Registro',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.list_alt_outlined),
-                      selectedIcon: Icon(Icons.list_alt),
-                      label: 'Schede',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.fitness_center_outlined),
-                      selectedIcon: Icon(Icons.fitness_center),
-                      label: 'Esercizi',
-                    ),
-                  ],
-                ),
-        );
-      },
+          NavigationDestination(
+            icon: const Icon(Icons.list_alt_outlined),
+            selectedIcon: const Icon(Icons.list_alt),
+            label: lingua.t('tab_schede'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.history_outlined),
+            selectedIcon: const Icon(Icons.history),
+            label: lingua.t('tab_registro'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: lingua.t('tab_impostazioni'),
+          ),
+        ],
+      ),
     );
   }
 }

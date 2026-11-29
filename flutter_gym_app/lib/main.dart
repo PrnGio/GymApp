@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'tema/tema_app.dart';
 import 'servizi/memoria_locale_servizio.dart';
 import 'stati/allenamento_provider.dart';
+import 'stati/lingua_provider.dart';
 import 'schermate/struttura_principale.dart';
 
 void main() {
@@ -16,9 +17,16 @@ class GymApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) =>
-          AllenamentoProvider(MemoriaLocaleServizio())..inizializza(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => LinguaProvider()..inizializza(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              AllenamentoProvider(MemoriaLocaleServizio())..inizializza(),
+        ),
+      ],
       child: MaterialApp(
         title: 'GymApp',
         debugShowCheckedModeBanner: false,

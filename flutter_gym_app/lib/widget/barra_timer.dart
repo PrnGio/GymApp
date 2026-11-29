@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../stati/lingua_provider.dart';
 
 enum ModalitaTimer { recupero, cronometro }
 
@@ -156,6 +158,8 @@ class BarraTimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lingua = context.watch<LinguaProvider>();
+
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -190,23 +194,22 @@ class BarraTimer extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Selettore Recupero / Cronometro
                   SegmentedButton<ModalitaTimer>(
                     showSelectedIcon: false,
                     style: const ButtonStyle(
                       visualDensity: VisualDensity.compact,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: ModalitaTimer.recupero,
-                        label: Text('Pausa'),
-                        icon: Icon(Icons.hourglass_bottom, size: 16),
+                        label: Text(lingua.t('pausa')),
+                        icon: const Icon(Icons.hourglass_bottom, size: 16),
                       ),
                       ButtonSegment(
                         value: ModalitaTimer.cronometro,
-                        label: Text('Crono'),
-                        icon: Icon(Icons.timer_outlined, size: 16),
+                        label: Text(lingua.t('crono')),
+                        icon: const Icon(Icons.timer_outlined, size: 16),
                       ),
                     ],
                     selected: {controller.modalita},
@@ -215,7 +218,6 @@ class BarraTimer extends StatelessWidget {
                     },
                   ),
                   const Spacer(),
-                  // Display digitale
                   Text(
                     _formattaTempo(secondiMostrati),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -225,9 +227,10 @@ class BarraTimer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  // Pulsante Play/Pausa
                   IconButton.filled(
-                    tooltip: controller.inEsecuzione ? 'Pausa' : 'Avvia',
+                    tooltip: controller.inEsecuzione
+                        ? lingua.t('pausa')
+                        : lingua.t('avvia'),
                     onPressed: controller.togglePlayPausa,
                     icon: Icon(
                       controller.inEsecuzione
@@ -236,16 +239,14 @@ class BarraTimer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  // Pulsante Reset
                   IconButton.outlined(
-                    tooltip: 'Azzera',
+                    tooltip: lingua.t('azzera'),
                     onPressed: controller.reset,
                     icon: const Icon(Icons.refresh_rounded, size: 20),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              // Controlli rapidi contestuali
               if (isRecupero)
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -282,8 +283,8 @@ class BarraTimer extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     controller.chiaveSerieAttiva != null
-                        ? 'Cronometro serie attivo: premi Stop sulla riga per salvare i secondi.'
-                        : 'Ideale per Plank ed esercizi isometrici.',
+                        ? lingua.t('crono_serie_attivo')
+                        : lingua.t('crono_suggerimento'),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
