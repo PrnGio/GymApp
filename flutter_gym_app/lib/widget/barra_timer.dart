@@ -56,6 +56,15 @@ class ControllerTimer extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _vibraFineTimer() async {
+    for (int i = 0; i < 3; i++) {
+      await HapticFeedback.vibrate();
+      if (i < 2) {
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+    }
+  }
+
   void _avviaTick() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_secondiRimanenti > 1) {
@@ -66,7 +75,7 @@ class ControllerTimer extends ChangeNotifier {
         _inEsecuzione = false;
         _scaduto = true;
         _fermaTimerInterno();
-        HapticFeedback.heavyImpact();
+        _vibraFineTimer();
         notifyListeners();
       }
     });
@@ -83,12 +92,6 @@ class BarraTimer extends StatelessWidget {
   final ControllerTimer controller;
 
   const BarraTimer({super.key, required this.controller});
-
-  String _formattaTempo(int secondiTotali) {
-    final min = (secondiTotali ~/ 60).toString().padLeft(2, '0');
-    final sec = (secondiTotali % 60).toString().padLeft(2, '0');
-    return '$min:$sec';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +137,7 @@ class BarraTimer extends StatelessWidget {
               ),
               const SizedBox(width: 8),
 
-              // Campo tempo centrale
+              // Campo tempo in secondi
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -146,7 +149,7 @@ class BarraTimer extends StatelessWidget {
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 child: Text(
-                  _formattaTempo(controller.secondiRimanenti),
+                  '${controller.secondiRimanenti}s',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: coloreTesto,
