@@ -14,7 +14,7 @@ class StrutturaPrincipale extends StatefulWidget {
 }
 
 class _StrutturaPrincipaleState extends State<StrutturaPrincipale> {
-  int _indiceCorrente = 0;
+  int _indiceCorrente = 2;
 
   static const List<Widget> _schermate = [
     SchermataEsercizi(),

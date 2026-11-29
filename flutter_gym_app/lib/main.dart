@@ -5,6 +5,7 @@ import 'tema/tema_app.dart';
 import 'servizi/memoria_locale_servizio.dart';
 import 'stati/allenamento_provider.dart';
 import 'stati/lingua_provider.dart';
+import 'schermate/schermata_benvenuto.dart';
 import 'schermate/struttura_principale.dart';
 
 void main() {
@@ -40,7 +41,18 @@ class GymApp extends StatelessWidget {
         theme: TemaApp.temaChiaro,
         darkTheme: TemaApp.temaScuro,
         themeMode: ThemeMode.system,
-        home: const StrutturaPrincipale(),
+        home: Consumer<AllenamentoProvider>(
+          builder: (context, provider, _) {
+            if (provider.inCaricamento) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return provider.haCodiceUtente
+                ? const StrutturaPrincipale()
+                : const SchermataBenvenuto();
+          },
+        ),
       ),
     );
   }

@@ -7,6 +7,8 @@ import '../modelli/esercizio.dart';
 import '../modelli/scheda_allenamento.dart';
 import '../modelli/registro_allenamento.dart';
 import '../servizi/memoria_locale_servizio.dart';
+import 'dart:math';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AllenamentoProvider extends ChangeNotifier {
   final MemoriaLocaleServizio _memoria;
@@ -17,6 +19,12 @@ class AllenamentoProvider extends ChangeNotifier {
   List<SchedaAllenamento> _schede = [];
   List<RegistroAllenamento> _registri = [];
   bool _inCaricamento = true;
+
+  static const String _chiaveCodiceUtente = 'codice_utente_fit_v1';
+  String? _codiceUtente;
+
+  String? get codiceUtente => _codiceUtente;
+  bool get haCodiceUtente => _codiceUtente != null && _codiceUtente!.isNotEmpty;
 
   bool get inCaricamento => _inCaricamento;
 
@@ -43,7 +51,7 @@ class AllenamentoProvider extends ChangeNotifier {
     _inCaricamento = true;
     notifyListeners();
 
-//risolve problemino in memoria modifica da busto a petto
+  //risolve problemino in memoria modifica da busto a petto
     _esercizi = await _memoria.caricaEsercizi();
     if (_esercizi.isEmpty) {
       _esercizi = List<Esercizio>.from(Esercizio.eserciziPredefiniti);
@@ -68,6 +76,9 @@ class AllenamentoProvider extends ChangeNotifier {
 
     _schede = await _memoria.caricaSchede();
     _registri = await _memoria.caricaRegistri();
+
+    final prefs = await SharedPreferences.getInstance();
+    _codiceUtente = prefs.getString(_chiaveCodiceUtente);
 
     _inCaricamento = false;
     notifyListeners();
@@ -276,6 +287,49 @@ class AllenamentoProvider extends ChangeNotifier {
         }
       }
     }
+    return null;
+  }
+    /// Genera un codice nel formato FIT-XXXXXX (esclusi caratteri ambigui 0, O, 1, I)
+  static String generaNuovoCodiceFit() {
+    const caratteri = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final random = Random.secure();
+    final suffisso = List.generate(
+      6,
+      (_) => caratteri[random.nextInt(caratteri.length)],
+    ).join();
+    return 'FIT-$suffisso';
+  }
+
+  /// Normalizza l'input dell'utente (accetta sia "A1B2C3" sia "fit-a1b2c3")
+  /// Restituisce null se il formato non è valido.
+  static String? normalizzaCodiceFit(String input) {
+    final pulito = input.trim().toUpperCase().replaceAll(' ', '');
+    final completo = pulito.startsWith('FIT-') ? pulito : 'FIT-$pulito';
+    final regex = RegExp(r'^FIT-[A-Z0-9]{6}$');
+    return regex.hasMatch(completo) ? completo : null;
+  }
+
+  Future<void> impostaCodiceUtente(String codice) async {
+    final normalizzato = normalizzaCodiceFit(codice);
+    if (normalizzato == null) return;
+
+    _codiceUtente = normalizzato;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_chiaveCodiceUtente, normalizzato);
+    notifyListeners();
+  }
+
+  /// Verifica il formato (e nella Fase 3 l'esistenza su Firebase) prima di collegare il codice.
+  /// Restituisce null se tutto è andato a buon fine, altrimenti la chiave dell'errore.
+  Future<String?> verificaECollegaCodice(String input) async {
+    final normalizzato = normalizzaCodiceFit(input);
+    if (normalizzato == null) {
+      return 'errore_codice_non_valido';
+    }
+
+    // Qui nella Fase 3 aggiungeremo la chiamata HTTP a Firebase per verificare
+    // che il codice esista davvero prima di consentire l'accesso.
+    await impostaCodiceUtente(normalizzato);
     return null;
   }
 }

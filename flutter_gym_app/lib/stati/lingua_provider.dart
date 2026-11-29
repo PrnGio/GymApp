@@ -175,6 +175,34 @@ class LinguaProvider extends ChangeNotifier {
       'crono_serie_attivo':
           'Cronometro serie attivo: premi Stop sulla riga per salvare i secondi.',
       'crono_suggerimento': 'Ideale per Plank ed esercizi isometrici.',
+      'benvenuto_sottotitolo':
+        'Tieni traccia di schede, pesi e progressi ovunque ti alleni.',
+    'nuovo_utente': 'Nuovo utente',
+    'ho_gia_codice': 'Ho già un codice',
+    'tuo_codice_univoco': 'Il tuo codice personale',
+    'spiegazione_nuovo_codice':
+        'Conservalo nelle Impostazioni: ti servirà per recuperare o sincronizzare i tuoi allenamenti su altri dispositivi.',
+    'copia_codice': 'Copia codice',
+    'codice_copiato': 'Codice copiato negli appunti!',
+    'rigenera_codice': 'Genera un altro codice',
+    'inizia_nuovo_utente': 'Inizia con questo codice',
+    'inserisci_vecchio_codice': 'Inserisci il tuo codice FIT-XXXXXX',
+    'spiegazione_vecchio_codice':
+        'Inserisci il codice generato in precedenza per collegare questo dispositivo al tuo profilo.',
+    'errore_codice_non_valido':
+        'Codice non valido. Inserisci 6 caratteri alfanumerici (es. FIT-A1B2C3).',
+    'recupera_e_inizia': 'Collega codice e inizia',
+    'codice_utente_titolo': 'Codice utente',
+    'codice_utente_sottotitolo':
+        'Identificativo univoco per il backup e la sincronizzazione cloud',
+    'cambia_codice': 'Inserisci un altro codice',
+    'cambia_codice_avviso':
+        'Inserisci un codice FIT-XXXXXX esistente per collegare un altro profilo.',
+        'web_solo_codice_avviso':
+        'Nella versione Web puoi accedere solo collegando un codice FIT-XXXXXX già creato dall\'app mobile.',
+    'verifica_codice_in_corso': 'Verifica del codice...',
+    'errore_codice_non_trovato':
+        'Codice non trovato nel database. Controlla di averlo scritto correttamente.',
     },
     'en': {
       'tab_esercizi': 'Exercises',
@@ -270,6 +298,34 @@ class LinguaProvider extends ChangeNotifier {
       'crono_serie_attivo':
           'Set stopwatch running: tap Stop on the row to save seconds.',
       'crono_suggerimento': 'Ideal for Plank and isometric exercises.',
+      'benvenuto_sottotitolo':
+        'Track routines, weights and progress wherever you train.',
+    'nuovo_utente': 'New user',
+    'ho_gia_codice': 'I have a code',
+    'tuo_codice_univoco': 'Your personal code',
+    'spiegazione_nuovo_codice':
+        'Keep it safe in Settings: you will need it to restore or sync your workouts across devices.',
+    'copia_codice': 'Copy code',
+    'codice_copiato': 'Code copied to clipboard!',
+    'rigenera_codice': 'Generate another code',
+    'inizia_nuovo_utente': 'Start with this code',
+    'inserisci_vecchio_codice': 'Enter your FIT-XXXXXX code',
+    'spiegazione_vecchio_codice':
+        'Enter your previously generated code to link this device to your profile.',
+    'errore_codice_non_valido':
+        'Invalid code. Enter 6 alphanumeric characters (e.g. FIT-A1B2C3).',
+    'recupera_e_inizia': 'Link code and start',
+    'codice_utente_titolo': 'User code',
+    'codice_utente_sottotitolo':
+        'Unique identifier for cloud backup and sync',
+    'cambia_codice': 'Enter another code',
+    'cambia_codice_avviso':
+        'Enter an existing FIT-XXXXXX code to link another profile.',
+        'web_solo_codice_avviso':
+        'On the Web version you can only sign in by linking a FIT-XXXXXX code created on the mobile app.',
+    'verifica_codice_in_corso': 'Verifying code...',
+    'errore_codice_non_trovato':
+        'Code not found in the database. Please check that you entered it correctly.',
     },
   };
 }
