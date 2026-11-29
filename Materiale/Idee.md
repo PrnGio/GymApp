@@ -41,3 +41,14 @@ Schermata Schede (schermata_schede.dart): creazione/modifica scheda con serie, r
 Avvio rapido & Registro (schermata_registro.dart): avvio da scheda o sessione libera con esercizi singoli, compilazione serie con peso e ripetizioni precedenti in trasparenza (hintText).
 
 Abbinamento & Sync Firebase: codice univoco FIT-XXXXXX e allineamento asincrono PUT/GET tra Web e Android.
+
+
+
+
+29/11/2026
+Prosime modifiche da fare in base feedback ricevuti (davide pranzetti, giorgio baglioni, sara borsella, luca Toscano)
+- inserire opzione lingua (fatto rivedere eventuali bug)
+- aggiustare una volta aggiunta scena iniziale con codice avvio app nella schermata registro
+- valutare aggiunta grafici per visualizzare avanzamento
+- sviluppare prime rlease apk per testare il funzionamento locale
+- testare app
