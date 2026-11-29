@@ -3,6 +3,7 @@ import 'entita_sincronizzabile.dart';
 class Esercizio extends EntitaSincronizzabile {
   final String nome;
   final String categoria;
+  final bool aTempo;
 
   const Esercizio({
     required super.id,
@@ -11,6 +12,7 @@ class Esercizio extends EntitaSincronizzabile {
     super.sincronizzato,
     required this.nome,
     required this.categoria,
+    this.aTempo = false,
   });
 
   static const List<String> categorieDisponibili = [
@@ -25,6 +27,7 @@ class Esercizio extends EntitaSincronizzabile {
   Esercizio copyWith({
     String? nome,
     String? categoria,
+    bool? aTempo,
     int? ultimaModifica,
     bool? eliminato,
     bool? sincronizzato,
@@ -33,6 +36,7 @@ class Esercizio extends EntitaSincronizzabile {
       id: id,
       nome: nome ?? this.nome,
       categoria: categoria ?? this.categoria,
+      aTempo: aTempo ?? this.aTempo,
       ultimaModifica: ultimaModifica ?? this.ultimaModifica,
       eliminato: eliminato ?? this.eliminato,
       sincronizzato: sincronizzato ?? this.sincronizzato,
@@ -46,6 +50,7 @@ class Esercizio extends EntitaSincronizzabile {
         'sincronizzato': sincronizzato,
         'nome': nome,
         'categoria': categoria,
+        'aTempo': aTempo,
       };
 
   factory Esercizio.fromJson(Map<String, dynamic> json) => Esercizio(
@@ -55,6 +60,7 @@ class Esercizio extends EntitaSincronizzabile {
         sincronizzato: json['sincronizzato'] as bool? ?? true,
         nome: json['nome'] as String,
         categoria: json['categoria'] as String,
+        aTempo: json['aTempo'] as bool? ?? false,
       );
 
   /// Catalogo base precaricato al primo avvio
@@ -72,7 +78,7 @@ class Esercizio extends EntitaSincronizzabile {
         Esercizio(id: 'def_alzate_laterali', ultimaModifica: 1, sincronizzato: true, nome: 'Alzate Laterali Manubri', categoria: 'Spalle'),
         Esercizio(id: 'def_curl_bilanciere', ultimaModifica: 1, sincronizzato: true, nome: 'Curl con Bilanciere', categoria: 'Braccia'),
         Esercizio(id: 'def_pushdown_cavi', ultimaModifica: 1, sincronizzato: true, nome: 'Pushdown Tricipiti ai Cavi', categoria: 'Braccia'),
-        Esercizio(id: 'def_plank', ultimaModifica: 1, sincronizzato: true, nome: 'Plank', categoria: 'Addome'),
+        Esercizio(id: 'def_plank', ultimaModifica: 1, sincronizzato: true, nome: 'Plank', categoria: 'Addome', aTempo: true),
         Esercizio(id: 'def_crunch', ultimaModifica: 1, sincronizzato: true, nome: 'Crunch a Terra', categoria: 'Addome'),
       ];
 }
