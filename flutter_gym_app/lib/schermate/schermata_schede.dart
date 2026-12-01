@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../modelli/scheda_allenamento.dart';
 import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
+import '../widget/ui_helpers.dart';
 import 'schermata_modifica_scheda.dart';
 import 'schermata_sessione_attiva.dart';
 
@@ -18,44 +19,25 @@ class SchermataSchede extends StatelessWidget {
     );
   }
 
-  void _confermaEliminazione(
+  Future<void> _confermaEliminazione(
     BuildContext context,
     SchedaAllenamento scheda,
-  ) {
-    final lingua = context.read<LinguaProvider>();
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(lingua.t('elimina_scheda_titolo')),
-        content: Text(
-          '${lingua.t('elimina_scheda_domanda')} ("${scheda.nome}")',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(lingua.t('annulla')),
-          ),
-          FilledButton(
-            onPressed: () {
-              context.read<AllenamentoProvider>().eliminaScheda(scheda.id);
-              Navigator.pop(dialogContext);
-            },
-            child: Text(lingua.t('elimina')),
-          ),
-        ],
-      ),
+    LinguaProvider lingua,
+  ) async {
+    final conferma = await mostraConfermaEliminazione(
+      context,
+      titolo: lingua.t('elimina_scheda_titolo'),
+      messaggio: '${lingua.t('elimina_scheda_domanda')} ("${scheda.nome}")',
     );
+    if (conferma && context.mounted) {
+      await context.read<AllenamentoProvider>().eliminaScheda(scheda.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AllenamentoProvider>();
     final lingua = context.watch<LinguaProvider>();
-
-    if (provider.inCaricamento) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     final schede = provider.schede;
 
     return Scaffold(
@@ -74,9 +56,10 @@ class SchermataSchede extends StatelessWidget {
                     const SizedBox(height: 12),
                     Text(
                       lingua.t('nessuna_scheda'),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -152,7 +135,7 @@ class SchermataSchede extends StatelessWidget {
                               tooltip: lingua.t('elimina'),
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () =>
-                                  _confermaEliminazione(context, scheda),
+                                  _confermaEliminazione(context, scheda, lingua),
                             ),
                           ],
                         ),

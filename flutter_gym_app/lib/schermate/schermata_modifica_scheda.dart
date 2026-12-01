@@ -1,5 +1,3 @@
-// Questa schermata permette di creare una nuova scheda (o modificarne una esistente),
-//aggiungere esercizi dal catalogo e impostare per ognuno serie, ripetizioni, peso target e note
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
@@ -7,6 +5,7 @@ import '../modelli/scheda_allenamento.dart';
 import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
 import '../widget/dialog_scelta_esercizio.dart';
+import '../widget/ui_helpers.dart';
 
 class SchermataModificaScheda extends StatefulWidget {
   final SchedaAllenamento? schedaEsistente;
@@ -19,17 +18,10 @@ class SchermataModificaScheda extends StatefulWidget {
 }
 
 class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
-  late final TextEditingController _nomeSchedaController;
-  late List<VoceScheda> _voci;
-
-  @override
-  void initState() {
-    super.initState();
-    _nomeSchedaController = TextEditingController(
-      text: widget.schedaEsistente?.nome ?? '',
-    );
-    _voci = List<VoceScheda>.from(widget.schedaEsistente?.voci ?? []);
-  }
+  late final TextEditingController _nomeSchedaController =
+      TextEditingController(text: widget.schedaEsistente?.nome ?? '');
+  late final List<VoceScheda> _voci =
+      List<VoceScheda>.from(widget.schedaEsistente?.voci ?? []);
 
   @override
   void dispose() {
@@ -37,157 +29,29 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
     super.dispose();
   }
 
-  void _mostraDialogVoce({VoceScheda? voceEsistente, int? indiceModifica}) {
-    final eserciziDisponibili = context.read<AllenamentoProvider>().esercizi;
-    final lingua = context.read<LinguaProvider>();
-    if (eserciziDisponibili.isEmpty) return;
+  Future<void> _apriDialogVoce({
+    VoceScheda? voceEsistente,
+    int? indiceModifica,
+  }) async {
+    final esercizi = context.read<AllenamentoProvider>().esercizi;
+    if (esercizi.isEmpty) return;
 
-    Esercizio esercizioScelto = eserciziDisponibili.firstWhere(
-      (e) => e.id == voceEsistente?.esercizioId,
-      orElse: () => eserciziDisponibili.first,
-    );
-
-    final serieCtrl = TextEditingController(
-      text: (voceEsistente?.serie ?? 3).toString(),
-    );
-    final repCtrl = TextEditingController(
-      text: (voceEsistente?.ripetizioni ?? 10).toString(),
-    );
-    final pesoCtrl = TextEditingController(
-      text: voceEsistente != null && voceEsistente.pesoTarget > 0
-          ? _formattaPeso(voceEsistente.pesoTarget)
-          : '',
-    );
-    final noteCtrl = TextEditingController(text: voceEsistente?.note ?? '');
-
-    showDialog(
+    final risultato = await showDialog<VoceScheda>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AlertDialog(
-              title: Text(
-                voceEsistente == null
-                    ? lingua.t('aggiungi_esercizio')
-                    : lingua.t('modifica_esercizio'),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () async {
-                        final scelto = await DialogSceltaEsercizio.mostra(
-                          context,
-                          esercizi: eserciziDisponibili,
-                          esercizioSelezionatoId: esercizioScelto.id,
-                        );
-                        if (scelto != null) {
-                          setStateDialog(() => esercizioScelto = scelto);
-                        }
-                      },
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: lingua.t('esercizio'),
-                          suffixIcon: const Icon(Icons.arrow_drop_down),
-                        ),
-                        child: Text(
-                          '${lingua.nomeEsercizio(esercizioScelto)} (${lingua.traduciCategoria(esercizioScelto.categoria)})',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: serieCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: lingua.t('serie'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: repCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: esercizioScelto.aTempo
-                                  ? lingua.t('secondi')
-                                  : lingua.t('ripetizioni'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: pesoCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: lingua.t('peso_target_opz'),
-                        hintText: lingua.t('hint_peso'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: noteCtrl,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        labelText: lingua.t('note_opz'),
-                        hintText: lingua.t('hint_note'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(lingua.t('annulla')),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final serie = int.tryParse(serieCtrl.text.trim()) ?? 3;
-                    final rep = int.tryParse(repCtrl.text.trim()) ?? 10;
-                    final peso = double.tryParse(
-                          pesoCtrl.text.trim().replaceAll(',', '.'),
-                        ) ??
-                        0;
-
-                    final nuovaVoce = VoceScheda(
-                      esercizioId: esercizioScelto.id,
-                      nomeEsercizio: esercizioScelto.nome,
-                      serie: serie > 0 ? serie : 1,
-                      ripetizioni: rep > 0 ? rep : 1,
-                      pesoTarget: peso >= 0 ? peso : 0,
-                      note: noteCtrl.text.trim(),
-                    );
-
-                    setState(() {
-                      if (indiceModifica != null) {
-                        _voci[indiceModifica] = nuovaVoce;
-                      } else {
-                        _voci.add(nuovaVoce);
-                      }
-                    });
-
-                    Navigator.pop(dialogContext);
-                  },
-                  child: Text(lingua.t('conferma')),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _DialogVoceScheda(
+        eserciziDisponibili: esercizi,
+        voceEsistente: voceEsistente,
+      ),
     );
+    if (risultato == null) return;
+
+    setState(() {
+      if (indiceModifica != null) {
+        _voci[indiceModifica] = risultato;
+      } else {
+        _voci.add(risultato);
+      }
+    });
   }
 
   Future<void> _salvaScheda() async {
@@ -199,7 +63,6 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
       );
       return;
     }
-
     if (_voci.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(lingua.t('err_almeno_un_esercizio'))),
@@ -212,14 +75,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
           nome: nome,
           voci: _voci,
         );
-
-    if (mounted) {
-      Navigator.pop(context);
-    }
-  }
-
-  String _formattaPeso(double peso) {
-    return peso % 1 == 0 ? peso.toInt().toString() : peso.toString();
+    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -263,12 +119,13 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
             children: [
               Text(
                 '${lingua.t('tab_esercizi')} (${_voci.length})',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               OutlinedButton.icon(
-                onPressed: () => _mostraDialogVoce(),
+                onPressed: () => _apriDialogVoce(),
                 icon: const Icon(Icons.add),
                 label: Text(lingua.t('aggiungi_esercizio')),
               ),
@@ -303,7 +160,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                   ? 's'
                   : ' ${lingua.t('ripetizioni').toLowerCase()}';
               final dettaglioPeso = voce.pesoTarget > 0
-                  ? ' • ${_formattaPeso(voce.pesoTarget)} kg'
+                  ? ' • ${formattaPeso(voce.pesoTarget)} kg'
                   : '';
 
               return Card(
@@ -312,9 +169,7 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                     horizontal: 16,
                     vertical: 6,
                   ),
-                  leading: CircleAvatar(
-                    child: Text('${index + 1}'),
-                  ),
+                  leading: CircleAvatar(child: Text('${index + 1}')),
                   title: Text(
                     lingua.nomeEsercizioDaId(
                       voce.esercizioId,
@@ -341,22 +196,163 @@ class _SchermataModificaSchedaState extends State<SchermataModificaScheda> {
                         ),
                     ],
                   ),
-                  onTap: () => _mostraDialogVoce(
+                  onTap: () => _apriDialogVoce(
                     voceEsistente: voce,
                     indiceModifica: index,
                   ),
                   trailing: IconButton(
                     tooltip: lingua.t('rimuovi_dalla_scheda'),
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () {
-                      setState(() => _voci.removeAt(index));
-                    },
+                    onPressed: () => setState(() => _voci.removeAt(index)),
                   ),
                 ),
               );
             }),
         ],
       ),
+    );
+  }
+}
+
+class _DialogVoceScheda extends StatefulWidget {
+  final List<Esercizio> eserciziDisponibili;
+  final VoceScheda? voceEsistente;
+
+  const _DialogVoceScheda({
+    required this.eserciziDisponibili,
+    this.voceEsistente,
+  });
+
+  @override
+  State<_DialogVoceScheda> createState() => _DialogVoceSchedaState();
+}
+
+class _DialogVoceSchedaState extends State<_DialogVoceScheda> {
+  late Esercizio _esercizioScelto;
+  late final TextEditingController _serieCtrl;
+  late final TextEditingController _repCtrl;
+  late final TextEditingController _pesoCtrl;
+  late final TextEditingController _noteCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final voce = widget.voceEsistente;
+    _esercizioScelto = widget.eserciziDisponibili.firstWhere(
+      (e) => e.id == voce?.esercizioId,
+      orElse: () => widget.eserciziDisponibili.first,
+    );
+    _serieCtrl = TextEditingController(text: (voce?.serie ?? 3).toString());
+    _repCtrl =
+        TextEditingController(text: (voce?.ripetizioni ?? 10).toString());
+    _pesoCtrl = TextEditingController(
+      text: voce != null && voce.pesoTarget > 0
+          ? formattaPeso(voce.pesoTarget)
+          : '',
+    );
+    _noteCtrl = TextEditingController(text: voce?.note ?? '');
+  }
+
+  @override
+  void dispose() {
+    _serieCtrl.dispose();
+    _repCtrl.dispose();
+    _pesoCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lingua = context.watch<LinguaProvider>();
+
+    return AlertDialog(
+      title: Text(
+        widget.voceEsistente == null
+            ? lingua.t('aggiungi_esercizio')
+            : lingua.t('modifica_esercizio'),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CampoSceltaEsercizio(
+              esercizi: widget.eserciziDisponibili,
+              esercizioSelezionato: _esercizioScelto,
+              onSelected: (scelto) => setState(() => _esercizioScelto = scelto),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _serieCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: lingua.t('serie')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _repCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: _esercizioScelto.aTempo
+                          ? lingua.t('secondi')
+                          : lingua.t('ripetizioni'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _pesoCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: lingua.t('peso_target_opz'),
+                hintText: lingua.t('hint_peso'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteCtrl,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: lingua.t('note_opz'),
+                hintText: lingua.t('hint_note'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(lingua.t('annulla')),
+        ),
+        FilledButton(
+          onPressed: () {
+            final serie = int.tryParse(_serieCtrl.text.trim()) ?? 3;
+            final rep = int.tryParse(_repCtrl.text.trim()) ?? 10;
+            final peso = parsePeso(_pesoCtrl.text) ?? 0;
+
+            Navigator.pop(
+              context,
+              VoceScheda(
+                esercizioId: _esercizioScelto.id,
+                nomeEsercizio: _esercizioScelto.nome,
+                serie: serie > 0 ? serie : 1,
+                ripetizioni: rep > 0 ? rep : 1,
+                pesoTarget: peso >= 0 ? peso : 0,
+                note: _noteCtrl.text.trim(),
+              ),
+            );
+          },
+          child: Text(lingua.t('conferma')),
+        ),
+      ],
     );
   }
 }

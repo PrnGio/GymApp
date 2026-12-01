@@ -9,6 +9,7 @@ class ControllerTimer extends ChangeNotifier {
   int _secondiRimanenti = 60;
   bool _inEsecuzione = false;
   bool _scaduto = false;
+  bool _disposed = false;
   Timer? _timer;
 
   int get secondiRimanenti => _secondiRimanenti;
@@ -58,6 +59,7 @@ class ControllerTimer extends ChangeNotifier {
 
   Future<void> _vibraFineTimer() async {
     for (int i = 0; i < 3; i++) {
+      if (_disposed) return;
       await HapticFeedback.vibrate();
       if (i < 2) {
         await Future.delayed(const Duration(milliseconds: 300));
@@ -83,6 +85,7 @@ class ControllerTimer extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _fermaTimerInterno();
     super.dispose();
   }

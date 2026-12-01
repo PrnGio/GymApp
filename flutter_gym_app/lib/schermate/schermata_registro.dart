@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../modelli/registro_allenamento.dart';
 import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
+import '../widget/ui_helpers.dart';
 import 'schermata_sessione_attiva.dart';
 
 class SchermataRegistro extends StatelessWidget {
@@ -24,9 +25,7 @@ class SchermataRegistro extends StatelessWidget {
 
     if (schede.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(lingua.t('nessuna_scheda_snackbar')),
-        ),
+        SnackBar(content: Text(lingua.t('nessuna_scheda_snackbar'))),
       );
       return;
     }
@@ -39,7 +38,7 @@ class SchermataRegistro extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           itemCount: schede.length,
-          itemBuilder: (context, index) {
+          itemBuilder: (_, index) {
             final scheda = schede[index];
             return Card(
               child: ListTile(
@@ -55,11 +54,9 @@ class SchermataRegistro extends StatelessWidget {
                 ),
                 onTap: () async {
                   Navigator.pop(sheetContext);
-                  final nuovoRegistro =
+                  final nuovo =
                       await provider.avviaAllenamentoDaScheda(scheda);
-                  if (context.mounted) {
-                    _apriSessione(context, nuovoRegistro.id);
-                  }
+                  if (context.mounted) _apriSessione(context, nuovo.id);
                 },
               ),
             );
@@ -69,56 +66,26 @@ class SchermataRegistro extends StatelessWidget {
     );
   }
 
-  String _formattaData(int timestampMs) {
-    final dt = DateTime.fromMillisecondsSinceEpoch(timestampMs);
-    final giorno = dt.day.toString().padLeft(2, '0');
-    final mese = dt.month.toString().padLeft(2, '0');
-    final anno = dt.year;
-    final ora = dt.hour.toString().padLeft(2, '0');
-    final min = dt.minute.toString().padLeft(2, '0');
-    return '$giorno/$mese/$anno • $ora:$min';
-  }
-
-  void _confermaEliminazione(
+  Future<void> _confermaEliminazione(
     BuildContext context,
     RegistroAllenamento registro,
-  ) {
-    final lingua = context.read<LinguaProvider>();
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(lingua.t('elimina_allenamento_titolo')),
-        content: Text(
+    LinguaProvider lingua,
+  ) async {
+    final conferma = await mostraConfermaEliminazione(
+      context,
+      titolo: lingua.t('elimina_allenamento_titolo'),
+      messaggio:
           '${lingua.t('elimina_allenamento_domanda')} ("${registro.titolo}")',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(lingua.t('annulla')),
-          ),
-          FilledButton(
-            onPressed: () {
-              context
-                  .read<AllenamentoProvider>()
-                  .eliminaRegistro(registro.id);
-              Navigator.pop(dialogContext);
-            },
-            child: Text(lingua.t('elimina')),
-          ),
-        ],
-      ),
     );
+    if (conferma && context.mounted) {
+      await context.read<AllenamentoProvider>().eliminaRegistro(registro.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AllenamentoProvider>();
     final lingua = context.watch<LinguaProvider>();
-
-    if (provider.inCaricamento) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     final registri = provider.registri;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -133,9 +100,10 @@ class SchermataRegistro extends StatelessWidget {
               children: [
                 Text(
                   lingua.t('avvio_rapido'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
                 Text(lingua.t('avvio_rapido_sub')),
@@ -151,11 +119,10 @@ class SchermataRegistro extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
-                        final nuovo =
-                            await provider.avviaAllenamentoLibero();
-                        if (context.mounted) {
-                          _apriSessione(context, nuovo.id);
-                        }
+                        final nuovo = await provider.avviaAllenamentoLibero(
+                          titolo: lingua.t('sessione_libera'),
+                        );
+                        if (context.mounted) _apriSessione(context, nuovo.id);
                       },
                       icon: const Icon(Icons.bolt_rounded),
                       label: Text(lingua.t('sessione_libera')),
@@ -169,9 +136,10 @@ class SchermataRegistro extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           '${lingua.t('storico_allenamenti')} (${registri.length})',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         if (registri.isEmpty)
@@ -187,7 +155,7 @@ class SchermataRegistro extends StatelessWidget {
           )
         else
           ...registri.map((registro) {
-            final riepilogoEsercizi = registro.esercizi
+            final riepilogo = registro.esercizi
                 .take(3)
                 .map(
                   (e) => lingua.nomeEsercizioDaId(
@@ -249,10 +217,10 @@ class SchermataRegistro extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 2),
-                    Text(_formattaData(registro.dataInizio)),
-                    if (riepilogoEsercizi.isNotEmpty)
+                    Text(formattaDataOra(registro.dataInizio)),
+                    if (riepilogo.isNotEmpty)
                       Text(
-                        riepilogoEsercizi,
+                        riepilogo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -262,7 +230,8 @@ class SchermataRegistro extends StatelessWidget {
                 trailing: IconButton(
                   tooltip: lingua.t('elimina'),
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _confermaEliminazione(context, registro),
+                  onPressed: () =>
+                      _confermaEliminazione(context, registro, lingua),
                 ),
               ),
             );

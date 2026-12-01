@@ -5,87 +5,60 @@ class TemaApp {
   // Colore principale dell'app (verde petrolio sportivo)
   static const Color _coloreSeme = Color.fromARGB(255, 23, 196, 179);
 
-static String siglaCategoria(String categoria, {bool inglese = false}) {
-    if (inglese) {
-      switch (categoria) {
-        case 'Petto':
-          return 'CH';
-        case 'Schiena':
-          return 'BK';
-        case 'Gambe':
-          return 'LG';
-        case 'Spalle':
-          return 'SH';
-        case 'Braccia':
-          return 'AR';
-        case 'Addome':
-          return 'CR';
-        default:
-          return 'EX';
-      }
-    }
-    switch (categoria) {
-      case 'Petto':
-        return 'PT';
-      case 'Schiena':
-        return 'SC';
-      case 'Gambe':
-        return 'GM';
-      case 'Spalle':
-        return 'SP';
-      case 'Braccia':
-        return 'BR';
-      case 'Addome':
-        return 'AD';
-      default:
-        return 'ES';
-    }
+  static const Map<String, String> _sigleIt = {
+    'Petto': 'PT',
+    'Schiena': 'SC',
+    'Gambe': 'GM',
+    'Spalle': 'SP',
+    'Braccia': 'BR',
+    'Addome': 'AD',
+  };
+
+  static const Map<String, String> _sigleEn = {
+    'Petto': 'CH',
+    'Schiena': 'BK',
+    'Gambe': 'LG',
+    'Spalle': 'SH',
+    'Braccia': 'AR',
+    'Addome': 'CR',
+  };
+
+  static const Map<String, Color> _coloriCategoria = {
+    'Petto': Colors.blue,
+    'Schiena': Colors.teal,
+    'Gambe': Colors.orange,
+    'Spalle': Colors.purple,
+    'Braccia': Colors.redAccent,
+    'Addome': Colors.green,
+  };
+
+  static String siglaCategoria(String categoria, {bool inglese = false}) {
+    final mappa = inglese ? _sigleEn : _sigleIt;
+    return mappa[categoria] ?? (inglese ? 'EX' : 'ES');
   }
 
-  static Color coloreCategoria(String categoria) {
-    switch (categoria) {
-      case 'Petto':
-        return Colors.blue;
-      case 'Schiena':
-        return Colors.teal;
-      case 'Gambe':
-        return Colors.orange;
-      case 'Spalle':
-        return Colors.purple;
-      case 'Braccia':
-        return Colors.redAccent;
-      case 'Addome':
-        return Colors.green;
-      default:
-        return _coloreSeme;
-    }
-  }
+  static Color coloreCategoria(String categoria) =>
+      _coloriCategoria[categoria] ?? _coloreSeme;
 
-  static ThemeData get temaChiaro {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: _coloreSeme,
-      brightness: Brightness.light,
-    );
+  static ThemeData get temaChiaro => _costruisciTema(
+        ColorScheme.fromSeed(
+          seedColor: _coloreSeme,
+          brightness: Brightness.light,
+        ),
+      );
 
-    return _costruisciTema(colorScheme);
-  }
+  static ThemeData get temaScuro => _costruisciTema(
+        ColorScheme.fromSeed(
+          seedColor: _coloreSeme,
+          brightness: Brightness.dark,
+        ),
+      );
 
-  static ThemeData get temaScuro {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: _coloreSeme,
-      brightness: Brightness.dark,
-    );
-
-    return _costruisciTema(colorScheme);
-  }
-
-static ThemeData _costruisciTema(ColorScheme colorScheme) {
+  static ThemeData _costruisciTema(ColorScheme colorScheme) {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-
-      // Stile barra superiore
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
@@ -97,8 +70,6 @@ static ThemeData _costruisciTema(ColorScheme colorScheme) {
           color: colorScheme.onSurface,
         ),
       ),
-
-      // Stile uniforme per tutte le Card (esercizi, schede, log)
       cardTheme: CardThemeData(
         elevation: 0,
         color: colorScheme.surfaceContainerLow,
@@ -110,8 +81,6 @@ static ThemeData _costruisciTema(ColorScheme colorScheme) {
         ),
         margin: const EdgeInsets.symmetric(vertical: 6),
       ),
-
-      // Stile uniforme per i campi di testo (es. inserimento pesi, nomi schede)
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surfaceContainerLowest,
@@ -123,8 +92,6 @@ static ThemeData _costruisciTema(ColorScheme colorScheme) {
           vertical: 14,
         ),
       ),
-
-      // Stile pulsanti principali
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),

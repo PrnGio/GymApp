@@ -1,73 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
+import '../widget/ui_helpers.dart';
 
 class SchermataImpostazioni extends StatelessWidget {
   const SchermataImpostazioni({super.key});
-
-  void _mostraDialogCambioCodice(BuildContext context) {
-    final lingua = context.read<LinguaProvider>();
-    final provider = context.read<AllenamentoProvider>();
-    final controller = TextEditingController();
-    String? errore;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AlertDialog(
-              title: Text(lingua.t('cambia_codice')),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(lingua.t('cambia_codice_avviso')),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: InputDecoration(
-                      labelText: lingua.t('inserisci_vecchio_codice'),
-                      hintText: 'FIT-A1B2C3',
-                      errorText: errore,
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(lingua.t('annulla')),
-                ),
-                FilledButton(
-                  onPressed: () async {
-                    final normalizzato =
-                        AllenamentoProvider.normalizzaCodiceFit(
-                      controller.text,
-                    );
-                    if (normalizzato == null) {
-                      setStateDialog(() {
-                        errore = lingua.t('errore_codice_non_valido');
-                      });
-                      return;
-                    }
-                    await provider.impostaCodiceUtente(normalizzato);
-                    if (dialogContext.mounted) {
-                      Navigator.pop(dialogContext);
-                    }
-                  },
-                  child: Text(lingua.t('conferma')),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +17,6 @@ class SchermataImpostazioni extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Sezione Codice Utente FIT-XXXXXX
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -133,18 +70,11 @@ class SchermataImpostazioni extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: lingua.t('copia_codice'),
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: codiceAttivo),
-                          );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(lingua.t('codice_copiato')),
-                              ),
-                            );
-                          }
-                        },
+                        onPressed: () => copiaNegliAppunti(
+                          context,
+                          codiceAttivo,
+                          lingua.t('codice_copiato'),
+                        ),
                         icon: const Icon(Icons.copy_rounded),
                       ),
                     ],
@@ -154,7 +84,10 @@ class SchermataImpostazioni extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
-                    onPressed: () => _mostraDialogCambioCodice(context),
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => const _DialogCambioCodice(),
+                    ),
                     icon: const Icon(Icons.swap_horiz_rounded),
                     label: Text(lingua.t('cambia_codice')),
                   ),
@@ -163,10 +96,7 @@ class SchermataImpostazioni extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: 12),
-
-        // Sezione Lingua
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -208,14 +138,78 @@ class SchermataImpostazioni extends StatelessWidget {
                       ),
                     ],
                     selected: {lingua.codiceLingua},
-                    onSelectionChanged: (selezione) {
-                      lingua.impostaLingua(selezione.first);
-                    },
+                    onSelectionChanged: (selezione) =>
+                        lingua.impostaLingua(selezione.first),
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DialogCambioCodice extends StatefulWidget {
+  const _DialogCambioCodice();
+
+  @override
+  State<_DialogCambioCodice> createState() => _DialogCambioCodiceState();
+}
+
+class _DialogCambioCodiceState extends State<_DialogCambioCodice> {
+  final _controller = TextEditingController();
+  String? _errore;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lingua = context.watch<LinguaProvider>();
+
+    return AlertDialog(
+      title: Text(lingua.t('cambia_codice')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(lingua.t('cambia_codice_avviso')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: lingua.t('inserisci_vecchio_codice'),
+              hintText: 'FIT-A1B2C3',
+              errorText: _errore,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(lingua.t('annulla')),
+        ),
+        FilledButton(
+          onPressed: () async {
+            final normalizzato =
+                AllenamentoProvider.normalizzaCodiceFit(_controller.text);
+            if (normalizzato == null) {
+              setState(() => _errore = lingua.t('errore_codice_non_valido'));
+              return;
+            }
+            await context
+                .read<AllenamentoProvider>()
+                .impostaCodiceUtente(normalizzato);
+            if (context.mounted) Navigator.pop(context);
+          },
+          child: Text(lingua.t('conferma')),
         ),
       ],
     );

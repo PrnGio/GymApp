@@ -1,4 +1,3 @@
-// Questa schermata gestisce l'allenamento in corso
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../modelli/esercizio.dart';
@@ -7,6 +6,7 @@ import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
 import '../widget/barra_timer.dart';
 import '../widget/dialog_scelta_esercizio.dart';
+import '../widget/ui_helpers.dart';
 
 class SchermataSessioneAttiva extends StatefulWidget {
   final String registroId;
@@ -19,152 +19,41 @@ class SchermataSessioneAttiva extends StatefulWidget {
 }
 
 class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
-  final Map<String, TextEditingController> _controllers = {};
-  late final ControllerTimer _timerController;
-
-  @override
-  void initState() {
-    super.initState();
-    _timerController = ControllerTimer();
-  }
+  final ControllerTimer _timerController = ControllerTimer();
 
   @override
   void dispose() {
     _timerController.dispose();
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
-  TextEditingController _ottieniController(String chiave, String testoIniziale) {
-    return _controllers.putIfAbsent(
-      chiave,
-      () => TextEditingController(text: testoIniziale),
-    );
-  }
-
-  void _svuotaControllers() {
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
-    _controllers.clear();
-  }
-
-  String _formattaPeso(double peso) {
-    return peso % 1 == 0 ? peso.toInt().toString() : peso.toString();
-  }
-
-  void _mostraDialogAggiungiEsercizio(
-    BuildContext context,
+  Future<void> _aggiungiEsercizio(
+    AllenamentoProvider provider,
     RegistroAllenamento registro,
-  ) {
-    final provider = context.read<AllenamentoProvider>();
-    final lingua = context.read<LinguaProvider>();
-    final eserciziDisponibili = provider.esercizi;
-    if (eserciziDisponibili.isEmpty) return;
+  ) async {
+    final esercizi = provider.esercizi;
+    if (esercizi.isEmpty) return;
 
-    Esercizio esercizioScelto = eserciziDisponibili.first;
-    final serieCtrl = TextEditingController(text: '3');
-
-    showDialog(
+    final nuovo = await showDialog<EsercizioSvolto>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            return AlertDialog(
-              title: Text(lingua.t('aggiungi_esercizio_sessione')),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () async {
-                      final scelto = await DialogSceltaEsercizio.mostra(
-                        context,
-                        esercizi: eserciziDisponibili,
-                        esercizioSelezionatoId: esercizioScelto.id,
-                      );
-                      if (scelto != null) {
-                        setStateDialog(() => esercizioScelto = scelto);
-                      }
-                    },
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: lingua.t('esercizio'),
-                        suffixIcon: const Icon(Icons.arrow_drop_down),
-                      ),
-                      child: Text(
-                        '${lingua.nomeEsercizio(esercizioScelto)} (${lingua.traduciCategoria(esercizioScelto.categoria)})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: serieCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: lingua.t('numero_serie'),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(lingua.t('annulla')),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final numSerie = int.tryParse(serieCtrl.text.trim()) ?? 3;
-                    final nuovoEsercizio = EsercizioSvolto(
-                      esercizioId: esercizioScelto.id,
-                      nomeEsercizio: esercizioScelto.nome,
-                      serie: List.generate(
-                        numSerie > 0 ? numSerie : 1,
-                        (_) => const SerieSvolta(),
-                      ),
-                    );
+      builder: (_) => _DialogAggiungiEsercizio(eserciziDisponibili: esercizi),
+    );
+    if (nuovo == null) return;
 
-                    final listaAggiornata = [
-                      ...registro.esercizi,
-                      nuovoEsercizio,
-                    ];
-                    provider.aggiornaRegistro(
-                      registro.copyWith(esercizi: listaAggiornata),
-                    );
-                    Navigator.pop(dialogContext);
-                  },
-                  child: Text(lingua.t('aggiungi')),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    await provider.aggiornaRegistro(
+      registro.copyWith(esercizi: [...registro.esercizi, nuovo]),
     );
   }
 
-  void _aggiornaSerie({
-    required AllenamentoProvider provider,
-    required RegistroAllenamento registro,
-    required int indiceEsercizio,
-    required int indiceSerie,
-    required SerieSvolta nuovaSerie,
-  }) {
-    final eserciziAggiornati = List<EsercizioSvolto>.from(registro.esercizi);
-    final esercizioCorrente = eserciziAggiornati[indiceEsercizio];
-    final serieAggiornate = List<SerieSvolta>.from(esercizioCorrente.serie);
-
-    serieAggiornate[indiceSerie] = nuovaSerie;
-    eserciziAggiornati[indiceEsercizio] = esercizioCorrente.copyWith(
-      serie: serieAggiornate,
-    );
-
-    provider.aggiornaRegistro(
-      registro.copyWith(esercizi: eserciziAggiornati),
-    );
+  void _aggiornaEsercizio(
+    AllenamentoProvider provider,
+    RegistroAllenamento registro,
+    int idxEs,
+    EsercizioSvolto esercizioAggiornato,
+  ) {
+    final lista = List<EsercizioSvolto>.from(registro.esercizi);
+    lista[idxEs] = esercizioAggiornato;
+    provider.aggiornaRegistro(registro.copyWith(esercizi: lista));
   }
 
   @override
@@ -198,9 +87,7 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                 );
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(lingua.t('allenamento_salvato')),
-                    ),
+                    SnackBar(content: Text(lingua.t('allenamento_salvato'))),
                   );
                   Navigator.pop(context);
                 }
@@ -241,352 +128,27 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                     itemCount: registro.esercizi.length,
-                    itemBuilder: (context, idxEs) {
+                    itemBuilder: (_, idxEs) {
                       final esercizio = registro.esercizi[idxEs];
-                      final isATempo =
-                          provider.isEsercizioATempo(esercizio.esercizioId);
-
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      lingua.nomeEsercizioDaId(
-                                        esercizio.esercizioId,
-                                        esercizio.nomeEsercizio,
-                                      ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: lingua.t('rimuovi_da_sessione'),
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () {
-                                      _svuotaControllers();
-                                      final lista =
-                                          List<EsercizioSvolto>.from(
-                                        registro.esercizi,
-                                      )..removeAt(idxEs);
-                                      provider.aggiornaRegistro(
-                                        registro.copyWith(esercizi: lista),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                              if (esercizio.note.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    '${lingua.t('note_prefisso')}: ${esercizio.note}',
-                                    style: TextStyle(
-                                      fontStyle: FontStyle.italic,
-                                      color: colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              const Divider(),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 4),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 42,
-                                      child: Text(
-                                        lingua.t('serie'),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        lingua.t('peso_kg'),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        isATempo
-                                            ? lingua.t('secondi_unita')
-                                            : lingua.t('ripetizioni'),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    SizedBox(
-                                      width: 44,
-                                      child: Center(
-                                        child: Text(
-                                          lingua.t('fatto'),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              ...List.generate(esercizio.serie.length,
-                                  (idxSerie) {
-                                final serie = esercizio.serie[idxSerie];
-                                final chiaveRiga =
-                                    '${idxEs}_${esercizio.esercizioId}_$idxSerie';
-
-                                final precedente =
-                                    provider.suggerimentoPrecedente(
-                                  esercizioId: esercizio.esercizioId,
-                                  indiceSerie: idxSerie,
-                                  escludiRegistroId: registro.id,
-                                );
-
-                                final double? pesoSuggerito =
-                                    (precedente != null && precedente.peso > 0)
-                                        ? precedente.peso
-                                        : (serie.peso > 0 ? serie.peso : null);
-
-                                final int? repSuggerite = (precedente != null &&
-                                        precedente.ripetizioni > 0)
-                                    ? precedente.ripetizioni
-                                    : (serie.ripetizioni > 0
-                                        ? serie.ripetizioni
-                                        : null);
-
-                                final pesoCtrl = _ottieniController(
-                                  '${chiaveRiga}_peso',
-                                  serie.completata && serie.peso > 0
-                                      ? _formattaPeso(serie.peso)
-                                      : '',
-                                );
-
-                                final repCtrl = _ottieniController(
-                                  '${chiaveRiga}_rep',
-                                  serie.completata && serie.ripetizioni > 0
-                                      ? serie.ripetizioni.toString()
-                                      : '',
-                                );
-
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 4),
-                                  child: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 42,
-                                        child: CircleAvatar(
-                                          radius: 15,
-                                          backgroundColor: serie.completata
-                                              ? colorScheme.primaryContainer
-                                              : colorScheme
-                                                  .surfaceContainerHighest,
-                                          child: Text(
-                                            '${idxSerie + 1}',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: serie.completata
-                                                  ? colorScheme
-                                                      .onPrimaryContainer
-                                                  : colorScheme
-                                                      .onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: TextField(
-                                          controller: pesoCtrl,
-                                          keyboardType: const TextInputType
-                                              .numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                          decoration: InputDecoration(
-                                            isDense: true,
-                                            hintText: pesoSuggerito != null
-                                                ? _formattaPeso(pesoSuggerito)
-                                                : '0',
-                                            hintStyle: TextStyle(
-                                              color: colorScheme.onSurface
-                                                  .withValues(alpha: 0.38),
-                                            ),
-                                          ),
-                                          onChanged: (val) {
-                                            final pesoInserito =
-                                                double.tryParse(
-                                                      val
-                                                          .trim()
-                                                          .replaceAll(',', '.'),
-                                                    ) ??
-                                                    0;
-                                            _aggiornaSerie(
-                                              provider: provider,
-                                              registro: registro,
-                                              indiceEsercizio: idxEs,
-                                              indiceSerie: idxSerie,
-                                              nuovaSerie: serie.copyWith(
-                                                peso: pesoInserito,
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: TextField(
-                                          controller: repCtrl,
-                                          keyboardType: TextInputType.number,
-                                          decoration: InputDecoration(
-                                            isDense: true,
-                                            hintText: repSuggerite != null
-                                                ? repSuggerite.toString()
-                                                : (isATempo ? '45' : '10'),
-                                            hintStyle: TextStyle(
-                                              color: colorScheme.onSurface
-                                                  .withValues(alpha: 0.38),
-                                            ),
-                                          ),
-                                          onChanged: (val) {
-                                            final repInserite =
-                                                int.tryParse(val.trim()) ?? 0;
-                                            _aggiornaSerie(
-                                              provider: provider,
-                                              registro: registro,
-                                              indiceEsercizio: idxEs,
-                                              indiceSerie: idxSerie,
-                                              nuovaSerie: serie.copyWith(
-                                                ripetizioni: repInserite,
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      SizedBox(
-                                        width: 44,
-                                        child: Checkbox(
-                                          value: serie.completata,
-                                          onChanged: (spuntata) {
-                                            final nuovoStato =
-                                                spuntata ?? false;
-                                            double pesoFinale = double.tryParse(
-                                                  pesoCtrl.text
-                                                      .trim()
-                                                      .replaceAll(',', '.'),
-                                                ) ??
-                                                0;
-                                            int repFinali = int.tryParse(
-                                                    repCtrl.text.trim()) ??
-                                                0;
-
-                                            if (nuovoStato) {
-                                              if (pesoCtrl.text.trim().isEmpty &&
-                                                  pesoSuggerito != null) {
-                                                pesoFinale = pesoSuggerito;
-                                                pesoCtrl.text =
-                                                    _formattaPeso(pesoFinale);
-                                              }
-                                              if (repCtrl.text.trim().isEmpty &&
-                                                  repSuggerite != null) {
-                                                repFinali = repSuggerite;
-                                                repCtrl.text =
-                                                    repFinali.toString();
-                                              }
-                                            }
-
-                                            _aggiornaSerie(
-                                              provider: provider,
-                                              registro: registro,
-                                              indiceEsercizio: idxEs,
-                                              indiceSerie: idxSerie,
-                                              nuovaSerie: serie.copyWith(
-                                                peso: pesoFinale,
-                                                ripetizioni: repFinali,
-                                                completata: nuovoStato,
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  if (esercizio.serie.length > 1)
-                                    TextButton.icon(
-                                      onPressed: () {
-                                        _svuotaControllers();
-                                        final serieAggiornate =
-                                            List<SerieSvolta>.from(
-                                                esercizio.serie)
-                                              ..removeLast();
-                                        final eserciziAggiornati =
-                                            List<EsercizioSvolto>.from(
-                                          registro.esercizi,
-                                        );
-                                        eserciziAggiornati[idxEs] =
-                                            esercizio.copyWith(
-                                          serie: serieAggiornate,
-                                        );
-                                        provider.aggiornaRegistro(
-                                          registro.copyWith(
-                                            esercizi: eserciziAggiornati,
-                                          ),
-                                        );
-                                      },
-                                      icon: const Icon(Icons.remove, size: 18),
-                                      label: Text(lingua.t('togli_serie')),
-                                    ),
-                                  TextButton.icon(
-                                    onPressed: () {
-                                      final serieAggiornate =
-                                          List<SerieSvolta>.from(
-                                              esercizio.serie)
-                                            ..add(const SerieSvolta());
-                                      final eserciziAggiornati =
-                                          List<EsercizioSvolto>.from(
-                                        registro.esercizi,
-                                      );
-                                      eserciziAggiornati[idxEs] =
-                                          esercizio.copyWith(
-                                        serie: serieAggiornate,
-                                      );
-                                      provider.aggiornaRegistro(
-                                        registro.copyWith(
-                                          esercizi: eserciziAggiornati,
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(Icons.add, size: 18),
-                                    label: Text(lingua.t('aggiungi_serie')),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                      return _CardEsercizioSessione(
+                        registroId: registro.id,
+                        esercizio: esercizio,
+                        isATempo:
+                            provider.isEsercizioATempo(esercizio.esercizioId),
+                        onAggiorna: (aggiornato) => _aggiornaEsercizio(
+                          provider,
+                          registro,
+                          idxEs,
+                          aggiornato,
                         ),
+                        onRimuovi: () {
+                          final lista =
+                              List<EsercizioSvolto>.from(registro.esercizi)
+                                ..removeAt(idxEs);
+                          provider.aggiornaRegistro(
+                            registro.copyWith(esercizi: lista),
+                          );
+                        },
                       );
                     },
                   ),
@@ -594,10 +156,410 @@ class _SchermataSessioneAttivaState extends State<SchermataSessioneAttiva> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _mostraDialogAggiungiEsercizio(context, registro),
+        onPressed: () => _aggiungiEsercizio(provider, registro),
         icon: const Icon(Icons.add),
         label: Text(lingua.t('aggiungi_esercizio')),
       ),
+    );
+  }
+}
+
+class _CardEsercizioSessione extends StatelessWidget {
+  final String registroId;
+  final EsercizioSvolto esercizio;
+  final bool isATempo;
+  final ValueChanged<EsercizioSvolto> onAggiorna;
+  final VoidCallback onRimuovi;
+
+  const _CardEsercizioSessione({
+    required this.registroId,
+    required this.esercizio,
+    required this.isATempo,
+    required this.onAggiorna,
+    required this.onRimuovi,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AllenamentoProvider>();
+    final lingua = context.watch<LinguaProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    lingua.nomeEsercizioDaId(
+                      esercizio.esercizioId,
+                      esercizio.nomeEsercizio,
+                    ),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: lingua.t('rimuovi_da_sessione'),
+                  icon: const Icon(Icons.close),
+                  onPressed: onRimuovi,
+                ),
+              ],
+            ),
+            if (esercizio.note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '${lingua.t('note_prefisso')}: ${esercizio.note}',
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: colorScheme.primary,
+                  ),
+                ),
+              ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 42,
+                    child: Text(
+                      lingua.t('serie'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      lingua.t('peso_kg'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isATempo
+                          ? lingua.t('secondi_unita')
+                          : lingua.t('ripetizioni'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 44,
+                    child: Center(
+                      child: Text(
+                        lingua.t('fatto'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            ...List.generate(esercizio.serie.length, (idxSerie) {
+              final serie = esercizio.serie[idxSerie];
+              final precedente = provider.suggerimentoPrecedente(
+                esercizioId: esercizio.esercizioId,
+                indiceSerie: idxSerie,
+                escludiRegistroId: registroId,
+              );
+
+              final pesoSuggerito = (precedente != null && precedente.peso > 0)
+                  ? precedente.peso
+                  : (serie.peso > 0 ? serie.peso : null);
+              final repSuggerite =
+                  (precedente != null && precedente.ripetizioni > 0)
+                      ? precedente.ripetizioni
+                      : (serie.ripetizioni > 0 ? serie.ripetizioni : null);
+
+              return _RigaSerie(
+                registroId: registroId,
+                esercizioId: esercizio.esercizioId,
+                indiceSerie: idxSerie,
+                serie: serie,
+                isATempo: isATempo,
+                pesoSuggerito: pesoSuggerito,
+                repSuggerite: repSuggerite,
+                onCambiaSerie: (nuovaSerie) {
+                  final serieAggiornate =
+                      List<SerieSvolta>.from(esercizio.serie);
+                  serieAggiornate[idxSerie] = nuovaSerie;
+                  onAggiorna(esercizio.copyWith(serie: serieAggiornate));
+                },
+              );
+            }),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (esercizio.serie.length > 1)
+                  TextButton.icon(
+                    onPressed: () {
+                      final serieAggiornate =
+                          List<SerieSvolta>.from(esercizio.serie)..removeLast();
+                      onAggiorna(esercizio.copyWith(serie: serieAggiornate));
+                    },
+                    icon: const Icon(Icons.remove, size: 18),
+                    label: Text(lingua.t('togli_serie')),
+                  ),
+                TextButton.icon(
+                  onPressed: () {
+                    final serieAggiornate =
+                        List<SerieSvolta>.from(esercizio.serie)
+                          ..add(const SerieSvolta());
+                    onAggiorna(esercizio.copyWith(serie: serieAggiornate));
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(lingua.t('aggiungi_serie')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RigaSerie extends StatefulWidget {
+  final String registroId;
+  final String esercizioId;
+  final int indiceSerie;
+  final SerieSvolta serie;
+  final bool isATempo;
+  final double? pesoSuggerito;
+  final int? repSuggerite;
+  final ValueChanged<SerieSvolta> onCambiaSerie;
+
+  const _RigaSerie({
+    required this.registroId,
+    required this.esercizioId,
+    required this.indiceSerie,
+    required this.serie,
+    required this.isATempo,
+    required this.pesoSuggerito,
+    required this.repSuggerite,
+    required this.onCambiaSerie,
+  });
+
+  @override
+  State<_RigaSerie> createState() => _RigaSerieState();
+}
+
+class _RigaSerieState extends State<_RigaSerie> {
+  late final TextEditingController _pesoCtrl;
+  late final TextEditingController _repCtrl;
+
+  String _testoPesoIniziale(SerieSvolta s) =>
+      s.completata && s.peso > 0 ? formattaPeso(s.peso) : '';
+
+  String _testoRepIniziale(SerieSvolta s) =>
+      s.completata && s.ripetizioni > 0 ? s.ripetizioni.toString() : '';
+
+  @override
+  void initState() {
+    super.initState();
+    _pesoCtrl = TextEditingController(text: _testoPesoIniziale(widget.serie));
+    _repCtrl = TextEditingController(text: _testoRepIniziale(widget.serie));
+  }
+
+  @override
+  void didUpdateWidget(covariant _RigaSerie oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.registroId != widget.registroId ||
+        oldWidget.esercizioId != widget.esercizioId ||
+        oldWidget.indiceSerie != widget.indiceSerie) {
+      _pesoCtrl.text = _testoPesoIniziale(widget.serie);
+      _repCtrl.text = _testoRepIniziale(widget.serie);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pesoCtrl.dispose();
+    _repCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final hintStyle = TextStyle(
+      color: colorScheme.onSurface.withValues(alpha: 0.38),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 42,
+            child: CircleAvatar(
+              radius: 15,
+              backgroundColor: widget.serie.completata
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHighest,
+              child: Text(
+                '${widget.indiceSerie + 1}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: widget.serie.completata
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _pesoCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: widget.pesoSuggerito != null
+                    ? formattaPeso(widget.pesoSuggerito!)
+                    : '0',
+                hintStyle: hintStyle,
+              ),
+              onChanged: (val) => widget.onCambiaSerie(
+                widget.serie.copyWith(peso: parsePeso(val) ?? 0),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _repCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: widget.repSuggerite != null
+                    ? widget.repSuggerite.toString()
+                    : (widget.isATempo ? '45' : '10'),
+                hintStyle: hintStyle,
+              ),
+              onChanged: (val) => widget.onCambiaSerie(
+                widget.serie.copyWith(
+                  ripetizioni: int.tryParse(val.trim()) ?? 0,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 44,
+            child: Checkbox(
+              value: widget.serie.completata,
+              onChanged: (spuntata) {
+                final nuovoStato = spuntata ?? false;
+                double pesoFinale = parsePeso(_pesoCtrl.text) ?? 0;
+                int repFinali = int.tryParse(_repCtrl.text.trim()) ?? 0;
+
+                if (nuovoStato) {
+                  if (_pesoCtrl.text.trim().isEmpty &&
+                      widget.pesoSuggerito != null) {
+                    pesoFinale = widget.pesoSuggerito!;
+                    _pesoCtrl.text = formattaPeso(pesoFinale);
+                  }
+                  if (_repCtrl.text.trim().isEmpty &&
+                      widget.repSuggerite != null) {
+                    repFinali = widget.repSuggerite!;
+                    _repCtrl.text = repFinali.toString();
+                  }
+                }
+
+                widget.onCambiaSerie(
+                  widget.serie.copyWith(
+                    peso: pesoFinale,
+                    ripetizioni: repFinali,
+                    completata: nuovoStato,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DialogAggiungiEsercizio extends StatefulWidget {
+  final List<Esercizio> eserciziDisponibili;
+
+  const _DialogAggiungiEsercizio({required this.eserciziDisponibili});
+
+  @override
+  State<_DialogAggiungiEsercizio> createState() =>
+      _DialogAggiungiEsercizioState();
+}
+
+class _DialogAggiungiEsercizioState extends State<_DialogAggiungiEsercizio> {
+  late Esercizio _esercizioScelto = widget.eserciziDisponibili.first;
+  final _serieCtrl = TextEditingController(text: '3');
+
+  @override
+  void dispose() {
+    _serieCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lingua = context.watch<LinguaProvider>();
+
+    return AlertDialog(
+      title: Text(lingua.t('aggiungi_esercizio_sessione')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CampoSceltaEsercizio(
+            esercizi: widget.eserciziDisponibili,
+            esercizioSelezionato: _esercizioScelto,
+            onSelected: (scelto) => setState(() => _esercizioScelto = scelto),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _serieCtrl,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: lingua.t('numero_serie')),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(lingua.t('annulla')),
+        ),
+        FilledButton(
+          onPressed: () {
+            final numSerie = int.tryParse(_serieCtrl.text.trim()) ?? 3;
+            Navigator.pop(
+              context,
+              EsercizioSvolto(
+                esercizioId: _esercizioScelto.id,
+                nomeEsercizio: _esercizioScelto.nome,
+                serie: List.generate(
+                  numSerie > 0 ? numSerie : 1,
+                  (_) => const SerieSvolta(),
+                ),
+              ),
+            );
+          },
+          child: Text(lingua.t('aggiungi')),
+        ),
+      ],
     );
   }
 }

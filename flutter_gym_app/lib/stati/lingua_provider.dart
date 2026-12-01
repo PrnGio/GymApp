@@ -1,6 +1,3 @@
-// Questo provider salva la lingua scelta in SharedPreferences (it o en), traduce tutta l'interfaccia in tempo reale
-// e converte anche i nomi delle categorie e degli esercizi predefiniti mantenendo invariati gli ID interni.
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../modelli/esercizio.dart';
@@ -23,9 +20,10 @@ class LinguaProvider extends ChangeNotifier {
   }
 
   Future<void> impostaLingua(String nuovoCodice) async {
-    if (nuovoCodice != 'it' && nuovoCodice != 'en') return;
-    if (_codiceLingua == nuovoCodice) return;
-
+    if ((nuovoCodice != 'it' && nuovoCodice != 'en') ||
+        _codiceLingua == nuovoCodice) {
+      return;
+    }
     _codiceLingua = nuovoCodice;
     notifyListeners();
 
@@ -33,24 +31,19 @@ class LinguaProvider extends ChangeNotifier {
     await prefs.setString(_chiavePreferenza, nuovoCodice);
   }
 
-  String t(String chiave) {
-    return _testi[_codiceLingua]?[chiave] ?? _testi['it']?[chiave] ?? chiave;
-  }
+  String t(String chiave) =>
+      _testi[_codiceLingua]?[chiave] ?? _testi['it']?[chiave] ?? chiave;
 
-  String traduciCategoria(String categoriaInterna) {
-    if (!isInglese) return categoriaInterna;
-    return _categorieEn[categoriaInterna] ?? categoriaInterna;
-  }
+  String traduciCategoria(String categoriaInterna) => isInglese
+      ? (_categorieEn[categoriaInterna] ?? categoriaInterna)
+      : categoriaInterna;
 
-  String nomeEsercizio(Esercizio esercizio) {
-    if (!isInglese) return esercizio.nome;
-    return _eserciziPredefinitiEn[esercizio.id] ?? esercizio.nome;
-  }
+  String nomeEsercizio(Esercizio esercizio) =>
+      nomeEsercizioDaId(esercizio.id, esercizio.nome);
 
-  String nomeEsercizioDaId(String esercizioId, String nomeFallback) {
-    if (!isInglese) return nomeFallback;
-    return _eserciziPredefinitiEn[esercizioId] ?? nomeFallback;
-  }
+  String nomeEsercizioDaId(String esercizioId, String nomeFallback) => isInglese
+      ? (_eserciziPredefinitiEn[esercizioId] ?? nomeFallback)
+      : nomeFallback;
 
   static const Map<String, String> _categorieEn = {
     'Tutte': 'All',
@@ -67,7 +60,7 @@ class LinguaProvider extends ChangeNotifier {
     'def_spinte_manubri': 'Incline Dumbbell Press',
     'def_croci_cavi': 'Cable Flyes',
     'def_lat_machine': 'Lat Pulldown',
-    'def_rematore_bilanciere': 'Barbell Row',
+    'def_rematore': 'Dumbbell Row',
     'def_pulley': 'Seated Cable Row',
     'def_squat': 'Barbell Squat',
     'def_leg_press': 'Leg Press',
@@ -90,9 +83,6 @@ class LinguaProvider extends ChangeNotifier {
       'impostazioni_lingua_sottotitolo': 'Scegli la lingua dell\'interfaccia',
       'italiano': 'Italiano',
       'inglese': 'Inglese',
-      'impostazioni_cloud_titolo': 'Sincronizzazione Cloud (In arrivo)',
-      'impostazioni_cloud_sottotitolo':
-          'Qui troverai il tuo codice univoco FIT-XXXXXX per sincronizzare i dati tra telefono e web.',
       'nuovo_esercizio': 'Nuovo esercizio',
       'nuovo_esercizio_titolo': 'Nuovo Esercizio',
       'nome_esercizio': 'Nome esercizio',
@@ -166,43 +156,35 @@ class LinguaProvider extends ChangeNotifier {
       'fatto': 'Fatto',
       'togli_serie': 'Togli serie',
       'aggiungi_serie': 'Aggiungi serie',
-      'ferma_salva_secondi': 'Ferma e salva secondi',
-      'cronometra_serie': 'Cronometra serie',
       'pausa': 'Pausa',
-      'crono': 'Crono',
       'avvia': 'Avvia',
       'azzera': 'Azzera',
-      'crono_serie_attivo':
-          'Cronometro serie attivo: premi Stop sulla riga per salvare i secondi.',
-      'crono_suggerimento': 'Ideale per Plank ed esercizi isometrici.',
       'benvenuto_sottotitolo':
-        'Tieni traccia di schede, pesi e progressi ovunque ti alleni.',
-    'nuovo_utente': 'Nuovo utente',
-    'ho_gia_codice': 'Ho già un codice',
-    'tuo_codice_univoco': 'Il tuo codice personale',
-    'spiegazione_nuovo_codice':
-        'Conservalo nelle Impostazioni: ti servirà per recuperare o sincronizzare i tuoi allenamenti su altri dispositivi.',
-    'copia_codice': 'Copia codice',
-    'codice_copiato': 'Codice copiato negli appunti!',
-    'rigenera_codice': 'Genera un altro codice',
-    'inizia_nuovo_utente': 'Inizia con questo codice',
-    'inserisci_vecchio_codice': 'Inserisci il tuo codice FIT-XXXXXX',
-    'spiegazione_vecchio_codice':
-        'Inserisci il codice generato in precedenza per collegare questo dispositivo al tuo profilo.',
-    'errore_codice_non_valido':
-        'Codice non valido. Inserisci 6 caratteri alfanumerici (es. FIT-A1B2C3).',
-    'recupera_e_inizia': 'Collega codice e inizia',
-    'codice_utente_titolo': 'Codice utente',
-    'codice_utente_sottotitolo':
-        'Identificativo univoco per il backup e la sincronizzazione cloud',
-    'cambia_codice': 'Inserisci un altro codice',
-    'cambia_codice_avviso':
-        'Inserisci un codice FIT-XXXXXX esistente per collegare un altro profilo.',
-        'web_solo_codice_avviso':
-        'Nella versione Web puoi accedere solo collegando un codice FIT-XXXXXX già creato dall\'app mobile.',
-    'verifica_codice_in_corso': 'Verifica del codice...',
-    'errore_codice_non_trovato':
-        'Codice non trovato nel database. Controlla di averlo scritto correttamente.',
+          'Tieni traccia di schede, pesi e progressi ovunque ti alleni.',
+      'nuovo_utente': 'Nuovo utente',
+      'ho_gia_codice': 'Ho già un codice',
+      'tuo_codice_univoco': 'Il tuo codice personale',
+      'spiegazione_nuovo_codice':
+          'Conservalo nelle Impostazioni: ti servirà per recuperare o sincronizzare i tuoi allenamenti su altri dispositivi.',
+      'copia_codice': 'Copia codice',
+      'codice_copiato': 'Codice copiato negli appunti!',
+      'rigenera_codice': 'Genera un altro codice',
+      'inizia_nuovo_utente': 'Inizia con questo codice',
+      'inserisci_vecchio_codice': 'Inserisci il tuo codice FIT-XXXXXX',
+      'spiegazione_vecchio_codice':
+          'Inserisci il codice generato in precedenza per collegare questo dispositivo al tuo profilo.',
+      'errore_codice_non_valido':
+          'Codice non valido. Inserisci 6 caratteri alfanumerici (es. FIT-A1B2C3).',
+      'recupera_e_inizia': 'Collega codice e inizia',
+      'codice_utente_titolo': 'Codice utente',
+      'codice_utente_sottotitolo':
+          'Identificativo univoco per il backup e la sincronizzazione cloud',
+      'cambia_codice': 'Inserisci un altro codice',
+      'cambia_codice_avviso':
+          'Inserisci un codice FIT-XXXXXX esistente per collegare un altro profilo.',
+      'web_solo_codice_avviso':
+          'Nella versione Web puoi accedere solo collegando un codice FIT-XXXXXX già creato dall\'app mobile.',
+      'verifica_codice_in_corso': 'Verifica del codice...',
     },
     'en': {
       'tab_esercizi': 'Exercises',
@@ -213,9 +195,6 @@ class LinguaProvider extends ChangeNotifier {
       'impostazioni_lingua_sottotitolo': 'Choose the interface language',
       'italiano': 'Italian',
       'inglese': 'English',
-      'impostazioni_cloud_titolo': 'Cloud Sync (Coming soon)',
-      'impostazioni_cloud_sottotitolo':
-          'Here you will find your unique FIT-XXXXXX code to sync data between mobile and web.',
       'nuovo_esercizio': 'New exercise',
       'nuovo_esercizio_titolo': 'New Exercise',
       'nome_esercizio': 'Exercise name',
@@ -289,43 +268,35 @@ class LinguaProvider extends ChangeNotifier {
       'fatto': 'Done',
       'togli_serie': 'Remove set',
       'aggiungi_serie': 'Add set',
-      'ferma_salva_secondi': 'Stop and save seconds',
-      'cronometra_serie': 'Time this set',
       'pausa': 'Rest',
-      'crono': 'Stopwatch',
       'avvia': 'Start',
       'azzera': 'Reset',
-      'crono_serie_attivo':
-          'Set stopwatch running: tap Stop on the row to save seconds.',
-      'crono_suggerimento': 'Ideal for Plank and isometric exercises.',
       'benvenuto_sottotitolo':
-        'Track routines, weights and progress wherever you train.',
-    'nuovo_utente': 'New user',
-    'ho_gia_codice': 'I have a code',
-    'tuo_codice_univoco': 'Your personal code',
-    'spiegazione_nuovo_codice':
-        'Keep it safe in Settings: you will need it to restore or sync your workouts across devices.',
-    'copia_codice': 'Copy code',
-    'codice_copiato': 'Code copied to clipboard!',
-    'rigenera_codice': 'Generate another code',
-    'inizia_nuovo_utente': 'Start with this code',
-    'inserisci_vecchio_codice': 'Enter your FIT-XXXXXX code',
-    'spiegazione_vecchio_codice':
-        'Enter your previously generated code to link this device to your profile.',
-    'errore_codice_non_valido':
-        'Invalid code. Enter 6 alphanumeric characters (e.g. FIT-A1B2C3).',
-    'recupera_e_inizia': 'Link code and start',
-    'codice_utente_titolo': 'User code',
-    'codice_utente_sottotitolo':
-        'Unique identifier for cloud backup and sync',
-    'cambia_codice': 'Enter another code',
-    'cambia_codice_avviso':
-        'Enter an existing FIT-XXXXXX code to link another profile.',
-        'web_solo_codice_avviso':
-        'On the Web version you can only sign in by linking a FIT-XXXXXX code created on the mobile app.',
-    'verifica_codice_in_corso': 'Verifying code...',
-    'errore_codice_non_trovato':
-        'Code not found in the database. Please check that you entered it correctly.',
+          'Track routines, weights and progress wherever you train.',
+      'nuovo_utente': 'New user',
+      'ho_gia_codice': 'I have a code',
+      'tuo_codice_univoco': 'Your personal code',
+      'spiegazione_nuovo_codice':
+          'Keep it safe in Settings: you will need it to restore or sync your workouts across devices.',
+      'copia_codice': 'Copy code',
+      'codice_copiato': 'Code copied to clipboard!',
+      'rigenera_codice': 'Generate another code',
+      'inizia_nuovo_utente': 'Start with this code',
+      'inserisci_vecchio_codice': 'Enter your FIT-XXXXXX code',
+      'spiegazione_vecchio_codice':
+          'Enter your previously generated code to link this device to your profile.',
+      'errore_codice_non_valido':
+          'Invalid code. Enter 6 alphanumeric characters (e.g. FIT-A1B2C3).',
+      'recupera_e_inizia': 'Link code and start',
+      'codice_utente_titolo': 'User code',
+      'codice_utente_sottotitolo':
+          'Unique identifier for cloud backup and sync',
+      'cambia_codice': 'Enter another code',
+      'cambia_codice_avviso':
+          'Enter an existing FIT-XXXXXX code to link another profile.',
+      'web_solo_codice_avviso':
+          'On the Web version you can only sign in by linking a FIT-XXXXXX code created on the mobile app.',
+      'verifica_codice_in_corso': 'Verifying code...',
     },
   };
 }
