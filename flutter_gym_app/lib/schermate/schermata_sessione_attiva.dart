@@ -229,34 +229,39 @@ class _CardEsercizioSessione extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 42,
+                    width: 34,
                     child: Text(
                       lingua.t('serie'),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
+                    flex: 2,
                     child: Text(
                       lingua.t('peso_kg'),
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
+                    flex: 4,
                     child: Text(
                       isATempo
                           ? lingua.t('secondi_unita')
                           : lingua.t('ripetizioni'),
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   SizedBox(
-                    width: 44,
+                    width: 40,
                     child: Center(
                       child: Text(
                         lingua.t('fatto'),
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -390,6 +395,38 @@ class _RigaSerieState extends State<_RigaSerie> {
     super.dispose();
   }
 
+  void _modificaRipetizioni(int delta) {
+    final testo = _repCtrl.text.trim();
+    final valoreBase = testo.isEmpty
+        ? (widget.repSuggerite ?? (widget.isATempo ? 45 : 10))
+        : (int.tryParse(testo) ?? 0);
+    final nuovoValore = (valoreBase + delta).clamp(0, 9999);
+    _repCtrl.text = nuovoValore.toString();
+    widget.onCambiaSerie(widget.serie.copyWith(ripetizioni: nuovoValore));
+  }
+
+  Widget _bottoneStep({
+    required IconData icona,
+    required VoidCallback onTap,
+    required ColorScheme colorScheme,
+  }) {
+    return SizedBox(
+      width: 26,
+      height: 36,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icona, size: 16, color: colorScheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -402,7 +439,7 @@ class _RigaSerieState extends State<_RigaSerie> {
       child: Row(
         children: [
           SizedBox(
-            width: 42,
+            width: 34,
             child: CircleAvatar(
               radius: 15,
               backgroundColor: widget.serie.completata
@@ -419,14 +456,19 @@ class _RigaSerieState extends State<_RigaSerie> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
+            flex: 2,
             child: TextField(
               controller: _pesoCtrl,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
                 hintText: widget.pesoSuggerito != null
                     ? formattaPeso(widget.pesoSuggerito!)
                     : '0',
@@ -437,28 +479,52 @@ class _RigaSerieState extends State<_RigaSerie> {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
-            child: TextField(
-              controller: _repCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: widget.repSuggerite != null
-                    ? widget.repSuggerite.toString()
-                    : (widget.isATempo ? '45' : '10'),
-                hintStyle: hintStyle,
-              ),
-              onChanged: (val) => widget.onCambiaSerie(
-                widget.serie.copyWith(
-                  ripetizioni: int.tryParse(val.trim()) ?? 0,
+            flex: 4,
+            child: Row(
+              children: [
+                _bottoneStep(
+                  icona: Icons.remove,
+                  onTap: () => _modificaRipetizioni(-1),
+                  colorScheme: colorScheme,
                 ),
-              ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: TextField(
+                    controller: _repCtrl,
+                    textAlign: TextAlign.center,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 10,
+                      ),
+                      hintText: widget.repSuggerite != null
+                          ? widget.repSuggerite.toString()
+                          : (widget.isATempo ? '45' : '10'),
+                      hintStyle: hintStyle,
+                    ),
+                    onChanged: (val) => widget.onCambiaSerie(
+                      widget.serie.copyWith(
+                        ripetizioni: int.tryParse(val.trim()) ?? 0,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _bottoneStep(
+                  icona: Icons.add,
+                  onTap: () => _modificaRipetizioni(1),
+                  colorScheme: colorScheme,
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           SizedBox(
-            width: 44,
+            width: 40,
             child: Checkbox(
               value: widget.serie.completata,
               onChanged: (spuntata) {

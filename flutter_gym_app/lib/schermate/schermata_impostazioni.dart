@@ -146,6 +146,27 @@ class SchermataImpostazioni extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          child: SwitchListTile(
+            secondary: Icon(
+              provider.suonoTimerAttivo
+                  ? Icons.volume_up_outlined
+                  : Icons.volume_off_outlined,
+              color: colorScheme.primary,
+            ),
+            title: Text(
+              lingua.t('impostazioni_suono_timer_titolo'),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(lingua.t('impostazioni_suono_timer_sub')),
+            value: provider.suonoTimerAttivo,
+            onChanged: provider.impostaSuonoTimer,
+          ),
+        ),
       ],
     );
   }

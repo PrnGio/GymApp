@@ -10,6 +10,7 @@ class MemoriaLocaleServizio {
   static const String _chiaveSchede = 'gymapp_schede_v1';
   static const String _chiaveRegistri = 'gymapp_registri_v1';
   static const String _chiaveCodiceUtente = 'codice_utente_fit_v1';
+  static const String _chiaveSuonoTimer = 'suono_timer_fit_v1';
 
   SharedPreferences? _prefs;
 
@@ -65,5 +66,15 @@ class MemoriaLocaleServizio {
   Future<void> salvaCodiceUtente(String codice) async {
     final prefs = await _istanza;
     await prefs.setString(_chiaveCodiceUtente, codice);
+  }
+
+  Future<bool> caricaSuonoTimer() async {
+    final prefs = await _istanza;
+    return prefs.getBool(_chiaveSuonoTimer) ?? true;
+  }
+
+  Future<void> salvaSuonoTimer(bool attivo) async {
+    final prefs = await _istanza;
+    await prefs.setBool(_chiaveSuonoTimer, attivo);
   }
 }

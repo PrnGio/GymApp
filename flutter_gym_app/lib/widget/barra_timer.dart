@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
 
 class ControllerTimer extends ChangeNotifier {
@@ -10,6 +11,7 @@ class ControllerTimer extends ChangeNotifier {
   bool _inEsecuzione = false;
   bool _scaduto = false;
   bool _disposed = false;
+  bool suonoAttivo = true;
   Timer? _timer;
 
   int get secondiRimanenti => _secondiRimanenti;
@@ -57,10 +59,13 @@ class ControllerTimer extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _vibraFineTimer() async {
+  Future<void> _notificaFineTimer() async {
     for (int i = 0; i < 3; i++) {
       if (_disposed) return;
       await HapticFeedback.vibrate();
+      if (suonoAttivo) {
+        await SystemSound.play(SystemSoundType.alert);
+      }
       if (i < 2) {
         await Future.delayed(const Duration(milliseconds: 300));
       }
@@ -77,7 +82,7 @@ class ControllerTimer extends ChangeNotifier {
         _inEsecuzione = false;
         _scaduto = true;
         _fermaTimerInterno();
-        _vibraFineTimer();
+        _notificaFineTimer();
         notifyListeners();
       }
     });
@@ -99,6 +104,8 @@ class BarraTimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lingua = context.watch<LinguaProvider>();
+    controller.suonoAttivo =
+        context.select<AllenamentoProvider, bool>((p) => p.suonoTimerAttivo);
 
     return ListenableBuilder(
       listenable: controller,
@@ -114,7 +121,7 @@ class BarraTimer extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: coloreSfondo,
             border: Border(
@@ -128,8 +135,8 @@ class BarraTimer extends StatelessWidget {
               // Tasto -10s
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(48, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(44, 38),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => controller.modificaSecondi(-10),
@@ -138,12 +145,12 @@ class BarraTimer extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // Campo tempo in secondi
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 12,
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
@@ -160,13 +167,13 @@ class BarraTimer extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // Tasto +10s
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(48, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(44, 38),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => controller.modificaSecondi(10),

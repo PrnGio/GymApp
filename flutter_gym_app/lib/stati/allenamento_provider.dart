@@ -15,10 +15,12 @@ class AllenamentoProvider extends ChangeNotifier {
   List<RegistroAllenamento> _registri = [];
   bool _inCaricamento = true;
   String? _codiceUtente;
+  bool _suonoTimerAttivo = true;
 
   String? get codiceUtente => _codiceUtente;
   bool get haCodiceUtente => _codiceUtente != null && _codiceUtente!.isNotEmpty;
   bool get inCaricamento => _inCaricamento;
+  bool get suonoTimerAttivo => _suonoTimerAttivo;
 
   List<Esercizio> get esercizi =>
       _esercizi.where((e) => !e.eliminato).toList();
@@ -59,9 +61,17 @@ class AllenamentoProvider extends ChangeNotifier {
     _registri = await _memoria.caricaRegistri();
     _ordinaRegistri();
     _codiceUtente = await _memoria.caricaCodiceUtente();
+    _suonoTimerAttivo = await _memoria.caricaSuonoTimer();
 
     _inCaricamento = false;
     notifyListeners();
+  }
+
+  Future<void> impostaSuonoTimer(bool attivo) async {
+    if (_suonoTimerAttivo == attivo) return;
+    _suonoTimerAttivo = attivo;
+    notifyListeners();
+    await _memoria.salvaSuonoTimer(attivo);
   }
 
   void _ordinaRegistri() {

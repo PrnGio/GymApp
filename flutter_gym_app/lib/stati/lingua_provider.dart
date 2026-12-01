@@ -81,6 +81,9 @@ class LinguaProvider extends ChangeNotifier {
       'tab_impostazioni': 'Impostazioni',
       'impostazioni_lingua_titolo': 'Lingua applicazione',
       'impostazioni_lingua_sottotitolo': 'Scegli la lingua dell\'interfaccia',
+      'impostazioni_suono_timer_titolo': 'Suono fine timer',
+      'impostazioni_suono_timer_sub':
+          'Riproduci un segnale acustico al termine del recupero',
       'italiano': 'Italiano',
       'inglese': 'Inglese',
       'nuovo_esercizio': 'Nuovo esercizio',
@@ -193,6 +196,9 @@ class LinguaProvider extends ChangeNotifier {
       'tab_impostazioni': 'Settings',
       'impostazioni_lingua_titolo': 'App language',
       'impostazioni_lingua_sottotitolo': 'Choose the interface language',
+      'impostazioni_suono_timer_titolo': 'Timer end sound',
+      'impostazioni_suono_timer_sub':
+          'Play an alert sound when rest time ends',
       'italiano': 'Italian',
       'inglese': 'English',
       'nuovo_esercizio': 'New exercise',
