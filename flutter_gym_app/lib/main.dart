@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'tema/tema_app.dart';
+import 'servizi/firebase_sync_servizio.dart';
 import 'servizi/memoria_locale_servizio.dart';
 import 'stati/allenamento_provider.dart';
 import 'stati/lingua_provider.dart';
@@ -24,8 +25,10 @@ class GymApp extends StatelessWidget {
           create: (_) => LinguaProvider()..inizializza(),
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              AllenamentoProvider(MemoriaLocaleServizio())..inizializza(),
+          create: (_) => AllenamentoProvider(
+            MemoriaLocaleServizio(),
+            FirebaseSyncServizio(),
+          )..inizializza(),
         ),
       ],
       child: MaterialApp(

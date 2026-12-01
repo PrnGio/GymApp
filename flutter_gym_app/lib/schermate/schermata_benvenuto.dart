@@ -19,11 +19,31 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
   late String _codiceGenerato = AllenamentoProvider.generaNuovoCodiceFit();
   final TextEditingController _codiceEsistenteCtrl = TextEditingController();
   String? _erroreInput;
+  String? _erroreNuovoUtente;
 
   @override
   void dispose() {
     _codiceEsistenteCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _confermaNuovoUtente(LinguaProvider lingua) async {
+    if (kIsWeb || _inVerifica) return;
+    setState(() {
+      _inVerifica = true;
+      _erroreNuovoUtente = null;
+    });
+
+    final chiaveErrore = await context
+        .read<AllenamentoProvider>()
+        .registraNuovoCodiceUtente(_codiceGenerato);
+
+    if (!mounted) return;
+    setState(() {
+      _inVerifica = false;
+      _erroreNuovoUtente =
+          chiaveErrore != null ? lingua.t(chiaveErrore) : null;
+    });
   }
 
   Future<void> _confermaCodiceEsistente(LinguaProvider lingua) async {
@@ -83,10 +103,12 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
               ),
               IconButton(
                 tooltip: lingua.t('rigenera_codice'),
-                onPressed: () => setState(
-                  () => _codiceGenerato =
-                      AllenamentoProvider.generaNuovoCodiceFit(),
-                ),
+                onPressed: _inVerifica
+                    ? null
+                    : () => setState(
+                          () => _codiceGenerato =
+                              AllenamentoProvider.generaNuovoCodiceFit(),
+                        ),
                 icon: const Icon(Icons.refresh_rounded),
               ),
               IconButton(
@@ -109,13 +131,28 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
               .bodySmall
               ?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
+        if (_erroreNuovoUtente != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _erroreNuovoUtente!,
+            style: TextStyle(color: colorScheme.error, fontSize: 13),
+          ),
+        ],
         const SizedBox(height: 20),
         FilledButton.icon(
-          onPressed: () => context
-              .read<AllenamentoProvider>()
-              .impostaCodiceUtente(_codiceGenerato),
-          icon: const Icon(Icons.arrow_forward_rounded),
-          label: Text(lingua.t('inizia_nuovo_utente')),
+          onPressed: _inVerifica ? null : () => _confermaNuovoUtente(lingua),
+          icon: _inVerifica
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.arrow_forward_rounded),
+          label: Text(
+            _inVerifica
+                ? lingua.t('creazione_profilo_in_corso')
+                : lingua.t('inizia_nuovo_utente'),
+          ),
         ),
       ],
     );
@@ -251,10 +288,13 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
                         ),
                       ],
                       selected: {_isNuovoUtente},
-                      onSelectionChanged: (scelta) => setState(() {
-                        _isNuovoUtente = scelta.first;
-                        _erroreInput = null;
-                      }),
+                      onSelectionChanged: _inVerifica
+                          ? null
+                          : (scelta) => setState(() {
+                                _isNuovoUtente = scelta.first;
+                                _erroreInput = null;
+                                _erroreNuovoUtente = null;
+                              }),
                     ),
                     const SizedBox(height: 20),
                   ] else

@@ -1,25 +1,37 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../modelli/esercizio.dart';
 import '../modelli/registro_allenamento.dart';
 import '../modelli/scheda_allenamento.dart';
+import '../servizi/firebase_sync_servizio.dart';
 import '../servizi/memoria_locale_servizio.dart';
 
 class AllenamentoProvider extends ChangeNotifier {
   final MemoriaLocaleServizio _memoria;
+  final FirebaseSyncServizio _sync;
 
-  AllenamentoProvider(this._memoria);
+  AllenamentoProvider(this._memoria, [FirebaseSyncServizio? sync])
+      : _sync = sync ?? FirebaseSyncServizio();
 
   List<Esercizio> _esercizi = [];
   List<SchedaAllenamento> _schede = [];
   List<RegistroAllenamento> _registri = [];
   bool _inCaricamento = true;
+  bool _inSincronizzazione = false;
+  DateTime? _ultimoSync;
+  String? _erroreSync;
+  int? _creatoIlProfilo;
   String? _codiceUtente;
   bool _suonoTimerAttivo = true;
+  bool _disposed = false;
 
   String? get codiceUtente => _codiceUtente;
   bool get haCodiceUtente => _codiceUtente != null && _codiceUtente!.isNotEmpty;
   bool get inCaricamento => _inCaricamento;
+  bool get inSincronizzazione => _inSincronizzazione;
+  DateTime? get ultimoSync => _ultimoSync;
+  String? get erroreSync => _erroreSync;
   bool get suonoTimerAttivo => _suonoTimerAttivo;
 
   List<Esercizio> get esercizi =>
@@ -31,9 +43,19 @@ class AllenamentoProvider extends ChangeNotifier {
   List<RegistroAllenamento> get registri =>
       _registri.where((r) => !r.eliminato).toList();
 
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notificaSeAttivo() {
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> inizializza() async {
     _inCaricamento = true;
-    notifyListeners();
+    _notificaSeAttivo();
 
     _esercizi = await _memoria.caricaEsercizi();
     if (_esercizi.isEmpty) {
@@ -64,18 +86,28 @@ class AllenamentoProvider extends ChangeNotifier {
     _suonoTimerAttivo = await _memoria.caricaSuonoTimer();
 
     _inCaricamento = false;
-    notifyListeners();
+    _notificaSeAttivo();
+
+    if (haCodiceUtente) {
+      unawaited(sincronizzaOra(silenziosa: true));
+    }
   }
 
   Future<void> impostaSuonoTimer(bool attivo) async {
     if (_suonoTimerAttivo == attivo) return;
     _suonoTimerAttivo = attivo;
-    notifyListeners();
+    _notificaSeAttivo();
     await _memoria.salvaSuonoTimer(attivo);
   }
 
   void _ordinaRegistri() {
     _registri.sort((a, b) => b.dataInizio.compareTo(a.dataInizio));
+  }
+
+  Future<void> _salvaTuttoInLocale() async {
+    await _memoria.salvaEsercizi(_esercizi);
+    await _memoria.salvaSchede(_schede);
+    await _memoria.salvaRegistri(_registri);
   }
 
   // ===========================================================================
@@ -98,7 +130,8 @@ class AllenamentoProvider extends ChangeNotifier {
       ),
     );
     await _memoria.salvaEsercizi(_esercizi);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   Future<void> eliminaEsercizio(String id) async {
@@ -111,7 +144,8 @@ class AllenamentoProvider extends ChangeNotifier {
       sincronizzato: false,
     );
     await _memoria.salvaEsercizi(_esercizi);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   bool isEsercizioATempo(String esercizioId) {
@@ -152,7 +186,8 @@ class AllenamentoProvider extends ChangeNotifier {
     }
 
     await _memoria.salvaSchede(_schede);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   Future<void> eliminaScheda(String id) async {
@@ -165,7 +200,8 @@ class AllenamentoProvider extends ChangeNotifier {
       sincronizzato: false,
     );
     await _memoria.salvaSchede(_schede);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   // ===========================================================================
@@ -188,7 +224,8 @@ class AllenamentoProvider extends ChangeNotifier {
     );
     _registri.insert(0, nuovo);
     await _memoria.salvaRegistri(_registri);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
     return nuovo;
   }
 
@@ -232,7 +269,8 @@ class AllenamentoProvider extends ChangeNotifier {
       sincronizzato: false,
     );
     await _memoria.salvaRegistri(_registri);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   Future<void> eliminaRegistro(String id) async {
@@ -245,7 +283,8 @@ class AllenamentoProvider extends ChangeNotifier {
       sincronizzato: false,
     );
     await _memoria.salvaRegistri(_registri);
-    notifyListeners();
+    _notificaSeAttivo();
+    unawaited(sincronizzaOra(silenziosa: true));
   }
 
   /// Restituisce peso e ripetizioni svolti l'ultima volta per questo esercizio.
@@ -275,7 +314,7 @@ class AllenamentoProvider extends ChangeNotifier {
   }
 
   // ===========================================================================
-  // CODICE UTENTE FIT-XXXXXX
+  // CODICE UTENTE FIT-XXXXXX E SINCRONIZZAZIONE CLOUD
   // ===========================================================================
 
   static String generaNuovoCodiceFit() {
@@ -294,21 +333,192 @@ class AllenamentoProvider extends ChangeNotifier {
     return RegExp(r'^FIT-[A-Z0-9]{6}$').hasMatch(completo) ? completo : null;
   }
 
-  Future<void> impostaCodiceUtente(String codice) async {
+  /// Registra un nuovo profilo su Firebase (solo Mobile) e salva il codice in locale.
+  Future<String?> registraNuovoCodiceUtente(String codice) async {
     final normalizzato = normalizzaCodiceFit(codice);
-    if (normalizzato == null) return;
+    if (normalizzato == null) return 'errore_codice_non_valido';
 
-    _codiceUtente = normalizzato;
-    await _memoria.salvaCodiceUtente(normalizzato);
-    notifyListeners();
+    _inSincronizzazione = true;
+    _erroreSync = null;
+    _notificaSeAttivo();
+
+    try {
+      final adesso = DateTime.now().millisecondsSinceEpoch;
+      final eserciziSync =
+          _esercizi.map((e) => e.copyWith(sincronizzato: true)).toList();
+      final schedeSync =
+          _schede.map((s) => s.copyWith(sincronizzato: true)).toList();
+      final registriSync =
+          _registri.map((r) => r.copyWith(sincronizzato: true)).toList();
+
+      await _sync.salvaProfiloCompleto(
+        codiceUtente: normalizzato,
+        esercizi: eserciziSync,
+        schede: schedeSync,
+        registri: registriSync,
+        creatoIl: adesso,
+      );
+
+      _esercizi = eserciziSync;
+      _schede = schedeSync;
+      _registri = registriSync;
+      _creatoIlProfilo = adesso;
+      _codiceUtente = normalizzato;
+      _ultimoSync = DateTime.now();
+
+      await _salvaTuttoInLocale();
+      await _memoria.salvaCodiceUtente(normalizzato);
+      return null;
+    } on ErroreReteSyncException {
+      _erroreSync = 'errore_rete_sync';
+      return 'errore_rete_sync';
+    } finally {
+      _inSincronizzazione = false;
+      _notificaSeAttivo();
+    }
   }
 
+  /// Verifica che il codice esista su Firebase e sostituisce i dati locali.
   Future<String?> verificaECollegaCodice(String input) async {
     final normalizzato = normalizzaCodiceFit(input);
-    if (normalizzato == null) {
-      return 'errore_codice_non_valido';
+    if (normalizzato == null) return 'errore_codice_non_valido';
+
+    _inSincronizzazione = true;
+    _erroreSync = null;
+    _notificaSeAttivo();
+
+    try {
+      final profilo = await _sync.scaricaProfiloUtente(normalizzato);
+      if (profilo == null) {
+        return 'errore_codice_non_trovato';
+      }
+
+      var eserciziRemoti = FirebaseSyncServizio.estraiListaDaNodo(
+        profilo['esercizi'],
+        Esercizio.fromJson,
+      ).map((e) => e.copyWith(sincronizzato: true)).toList();
+
+      if (eserciziRemoti.isEmpty) {
+        eserciziRemoti = List<Esercizio>.from(Esercizio.eserciziPredefiniti);
+      }
+
+      final schedeRemote = FirebaseSyncServizio.estraiListaDaNodo(
+        profilo['schede'],
+        SchedaAllenamento.fromJson,
+      ).map((s) => s.copyWith(sincronizzato: true)).toList();
+
+      final registriRemoti = FirebaseSyncServizio.estraiListaDaNodo(
+        profilo['registri'],
+        RegistroAllenamento.fromJson,
+      ).map((r) => r.copyWith(sincronizzato: true)).toList();
+
+      _esercizi = eserciziRemoti;
+      _schede = schedeRemote;
+      _registri = registriRemoti;
+      _ordinaRegistri();
+      _creatoIlProfilo = (profilo['creatoIl'] as num?)?.toInt();
+      _codiceUtente = normalizzato;
+      _ultimoSync = DateTime.now();
+
+      await _salvaTuttoInLocale();
+      await _memoria.salvaCodiceUtente(normalizzato);
+      return null;
+    } on ErroreReteSyncException {
+      _erroreSync = 'errore_rete_sync';
+      return 'errore_rete_sync';
+    } finally {
+      _inSincronizzazione = false;
+      _notificaSeAttivo();
     }
-    await impostaCodiceUtente(normalizzato);
-    return null;
+  }
+
+  /// Sincronizzazione bidirezionale con merge basato su `ultimaModifica`.
+  Future<bool> sincronizzaOra({bool silenziosa = false}) async {
+    if (!haCodiceUtente || _inSincronizzazione) return false;
+
+    _inSincronizzazione = true;
+    if (!silenziosa) _erroreSync = null;
+    _notificaSeAttivo();
+
+    try {
+      final codice = _codiceUtente!;
+      final profiloRemoto = await _sync.scaricaProfiloUtente(codice);
+
+      if (profiloRemoto == null) {
+        final eserciziSync =
+            _esercizi.map((e) => e.copyWith(sincronizzato: true)).toList();
+        final schedeSync =
+            _schede.map((s) => s.copyWith(sincronizzato: true)).toList();
+        final registriSync =
+            _registri.map((r) => r.copyWith(sincronizzato: true)).toList();
+
+        await _sync.salvaProfiloCompleto(
+          codiceUtente: codice,
+          esercizi: eserciziSync,
+          schede: schedeSync,
+          registri: registriSync,
+          creatoIl: _creatoIlProfilo,
+        );
+
+        _esercizi = eserciziSync;
+        _schede = schedeSync;
+        _registri = registriSync;
+      } else {
+        final eserciziRemoti = FirebaseSyncServizio.estraiListaDaNodo(
+          profiloRemoto['esercizi'],
+          Esercizio.fromJson,
+        );
+        final schedeRemote = FirebaseSyncServizio.estraiListaDaNodo(
+          profiloRemoto['schede'],
+          SchedaAllenamento.fromJson,
+        );
+        final registriRemoti = FirebaseSyncServizio.estraiListaDaNodo(
+          profiloRemoto['registri'],
+          RegistroAllenamento.fromJson,
+        );
+
+        final eserciziUniti = FirebaseSyncServizio.unisciListe(
+          _esercizi,
+          eserciziRemoti,
+        ).map((e) => e.copyWith(sincronizzato: true)).toList();
+
+        final schedeUnite = FirebaseSyncServizio.unisciListe(
+          _schede,
+          schedeRemote,
+        ).map((s) => s.copyWith(sincronizzato: true)).toList();
+
+        final registriUniti = FirebaseSyncServizio.unisciListe(
+          _registri,
+          registriRemoti,
+        ).map((r) => r.copyWith(sincronizzato: true)).toList();
+
+        _creatoIlProfilo =
+            (profiloRemoto['creatoIl'] as num?)?.toInt() ?? _creatoIlProfilo;
+
+        await _sync.salvaProfiloCompleto(
+          codiceUtente: codice,
+          esercizi: eserciziUniti,
+          schede: schedeUnite,
+          registri: registriUniti,
+          creatoIl: _creatoIlProfilo,
+        );
+
+        _esercizi = eserciziUniti;
+        _schede = schedeUnite;
+        _registri = registriUniti;
+        _ordinaRegistri();
+      }
+
+      await _salvaTuttoInLocale();
+      _ultimoSync = DateTime.now();
+      _erroreSync = null;
+      return true;
+    } on ErroreReteSyncException {
+      _erroreSync = 'errore_rete_sync';
+      return false;
+    } finally {
+      _inSincronizzazione = false;
+      _notificaSeAttivo();
+    }
   }
 }

@@ -13,6 +13,9 @@ class SchermataImpostazioni extends StatelessWidget {
     final provider = context.watch<AllenamentoProvider>();
     final colorScheme = Theme.of(context).colorScheme;
     final codiceAttivo = provider.codiceUtente ?? '---';
+    final testoUltimoSync = provider.ultimoSync != null
+        ? formattaDataOra(provider.ultimoSync!.millisecondsSinceEpoch)
+        : lingua.t('mai_sincronizzato');
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -105,6 +108,68 @@ class SchermataImpostazioni extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    Icon(
+                      Icons.cloud_sync_outlined,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        lingua.t('sincronizzazione_cloud'),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${lingua.t('ultimo_aggiornamento')}: $testoUltimoSync',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
+                if (provider.erroreSync != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    lingua.t(provider.erroreSync!),
+                    style: TextStyle(color: colorScheme.error, fontSize: 13),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    onPressed: provider.inSincronizzazione
+                        ? null
+                        : () => eseguiSyncConFeedback(context),
+                    icon: provider.inSincronizzazione
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.sync_rounded),
+                    label: Text(
+                      provider.inSincronizzazione
+                          ? lingua.t('sincronizzazione_in_corso')
+                          : lingua.t('sincronizza_ora'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
                     Icon(Icons.language_rounded, color: colorScheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
@@ -182,11 +247,34 @@ class _DialogCambioCodice extends StatefulWidget {
 class _DialogCambioCodiceState extends State<_DialogCambioCodice> {
   final _controller = TextEditingController();
   String? _errore;
+  bool _inVerifica = false;
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _conferma(LinguaProvider lingua) async {
+    if (_inVerifica) return;
+    setState(() {
+      _inVerifica = true;
+      _errore = null;
+    });
+
+    final chiaveErrore = await context
+        .read<AllenamentoProvider>()
+        .verificaECollegaCodice(_controller.text);
+
+    if (!mounted) return;
+    if (chiaveErrore == null) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _inVerifica = false;
+        _errore = lingua.t(chiaveErrore);
+      });
+    }
   }
 
   @override
@@ -203,34 +291,33 @@ class _DialogCambioCodiceState extends State<_DialogCambioCodice> {
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
+            enabled: !_inVerifica,
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
               labelText: lingua.t('inserisci_vecchio_codice'),
               hintText: 'FIT-A1B2C3',
               errorText: _errore,
             ),
+            onChanged: (_) {
+              if (_errore != null) setState(() => _errore = null);
+            },
           ),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _inVerifica ? null : () => Navigator.pop(context),
           child: Text(lingua.t('annulla')),
         ),
         FilledButton(
-          onPressed: () async {
-            final normalizzato =
-                AllenamentoProvider.normalizzaCodiceFit(_controller.text);
-            if (normalizzato == null) {
-              setState(() => _errore = lingua.t('errore_codice_non_valido'));
-              return;
-            }
-            await context
-                .read<AllenamentoProvider>()
-                .impostaCodiceUtente(normalizzato);
-            if (context.mounted) Navigator.pop(context);
-          },
-          child: Text(lingua.t('conferma')),
+          onPressed: _inVerifica ? null : () => _conferma(lingua),
+          child: _inVerifica
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(lingua.t('conferma')),
         ),
       ],
     );

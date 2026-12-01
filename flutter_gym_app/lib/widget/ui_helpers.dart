@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../stati/allenamento_provider.dart';
 import '../stati/lingua_provider.dart';
 
 String formattaPeso(double peso) =>
@@ -55,4 +56,20 @@ Future<bool> mostraConfermaEliminazione(
     ),
   );
   return risultato ?? false;
+}
+
+Future<void> eseguiSyncConFeedback(BuildContext context) async {
+  final provider = context.read<AllenamentoProvider>();
+  final lingua = context.read<LinguaProvider>();
+  final ok = await provider.sincronizzaOra();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        ok
+            ? lingua.t('sync_completata')
+            : lingua.t(provider.erroreSync ?? 'errore_rete_sync'),
+      ),
+    ),
+  );
 }

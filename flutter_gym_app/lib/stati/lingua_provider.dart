@@ -188,6 +188,17 @@ class LinguaProvider extends ChangeNotifier {
       'web_solo_codice_avviso':
           'Nella versione Web puoi accedere solo collegando un codice FIT-XXXXXX già creato dall\'app mobile.',
       'verifica_codice_in_corso': 'Verifica del codice...',
+      'errore_codice_non_trovato':
+          'Codice non trovato nel database. Controlla di averlo scritto correttamente.',
+      'errore_rete_sync':
+          'Errore di connessione. Verifica la rete e riprova.',
+      'sincronizzazione_cloud': 'Sincronizzazione Cloud',
+      'sincronizza_ora': 'Sincronizza ora',
+      'sincronizzazione_in_corso': 'Sincronizzazione in corso...',
+      'ultimo_aggiornamento': 'Ultimo aggiornamento',
+      'mai_sincronizzato': 'Mai sincronizzato',
+      'sync_completata': 'Sincronizzazione completata!',
+      'creazione_profilo_in_corso': 'Creazione profilo...',
     },
     'en': {
       'tab_esercizi': 'Exercises',
@@ -303,6 +314,17 @@ class LinguaProvider extends ChangeNotifier {
       'web_solo_codice_avviso':
           'On the Web version you can only sign in by linking a FIT-XXXXXX code created on the mobile app.',
       'verifica_codice_in_corso': 'Verifying code...',
+      'errore_codice_non_trovato':
+          'Code not found in the database. Please check that you entered it correctly.',
+      'errore_rete_sync':
+          'Connection error. Please check your network and try again.',
+      'sincronizzazione_cloud': 'Cloud Sync',
+      'sincronizza_ora': 'Sync now',
+      'sincronizzazione_in_corso': 'Syncing...',
+      'ultimo_aggiornamento': 'Last sync',
+      'mai_sincronizzato': 'Never synced',
+      'sync_completata': 'Sync completed!',
+      'creazione_profilo_in_corso': 'Creating profile...',
     },
   };
 }
